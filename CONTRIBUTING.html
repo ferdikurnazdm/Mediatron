@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Contributing to Mediatron | Mediatron Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Contributing to Mediatron | Mediatron Documentation ">
+      
+      
+      <link rel="icon" href="docs/images/logo.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/ferdikurnazdm/Mediatron/blob/main/CONTRIBUTING.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="docs/images/logo.png" alt="Mediatron">
+            Mediatron
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="contributing-to-mediatron">Contributing to Mediatron</h1>
+
+<p>Thank you for your interest in contributing to Mediatron
+We welcome bug reports, improvements, documentation updates, and new ideas.</p>
+<p>This guide explains how to set up the project locally and how to submit changes properly.</p>
+<hr>
+<h2 id="code-of-conduct">Code of Conduct</h2>
+<p>By participating in this project, you agree to follow the Code of Conduct.
+Please be respectful and constructive in all interactions.</p>
+<hr>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>.NET SDK (see <code>global.json</code> if present)</li>
+<li>Git</li>
+</ul>
+<p>Verify your installation:</p>
+<pre><code class="lang-bash">dotnet --version
+</code></pre>
+<hr>
+<h2 id="clone-the-repository">Clone the Repository</h2>
+<pre><code class="lang-bash">git clone https://github.com/ferdikurnazdm/Mediatron.git
+cd Mediatron
+</code></pre>
+<hr>
+<h2 id="build-the-project">Build the Project</h2>
+<pre><code class="lang-bash">dotnet build
+</code></pre>
+<hr>
+<h2 id="run-tests">Run Tests</h2>
+<pre><code class="lang-bash">dotnet test
+</code></pre>
+<p>All tests must pass before submitting a Pull Request.</p>
+<hr>
+<h2 id="code-style--conventions">Code Style &amp; Conventions</h2>
+<ul>
+<li>Follow existing code conventions and naming patterns.</li>
+<li>Keep the public API consistent with the current design.</li>
+<li>Avoid unnecessary breaking changes.</li>
+<li>Prefer clarity over cleverness.</li>
+</ul>
+<p>If formatting tools are available:</p>
+<pre><code class="lang-bash">dotnet format
+</code></pre>
+<hr>
+<h2 id="documentation">Documentation</h2>
+<p>If your change affects:</p>
+<ul>
+<li>Public APIs</li>
+<li>Behavior</li>
+<li>Usage patterns</li>
+</ul>
+<p>Please update:</p>
+<ul>
+<li>Relevant documentation under <code>docs/</code></li>
+<li><code>CHANGELOG.md</code> (if applicable)</li>
+</ul>
+<hr>
+<h2 id="branching-strategy">Branching Strategy</h2>
+<p>Use descriptive branch names:</p>
+<ul>
+<li><code>feature/...</code></li>
+<li><code>fix/...</code></li>
+<li><code>docs/...</code></li>
+<li><code>refactor/...</code></li>
+</ul>
+<p>Example:</p>
+<pre><code>feature/add-mapasync
+</code></pre>
+<hr>
+<h2 id="submitting-a-pull-request">Submitting a Pull Request</h2>
+<p>Before opening a PR, ensure:</p>
+<ul>
+<li>[ ] The project builds successfully</li>
+<li>[ ] Tests pass</li>
+<li>[ ] Tests added/updated (if applicable)</li>
+<li>[ ] Documentation updated (if applicable)</li>
+<li>[ ] <code>CHANGELOG.md</code> updated (if applicable)</li>
+<li>[ ] No breaking changes OR breaking changes clearly documented</li>
+<li>[ ] CI checks are passing</li>
+</ul>
+<p>Provide a clear description of:</p>
+<ul>
+<li>What changed</li>
+<li>Why it changed</li>
+<li>Any potential impact</li>
+</ul>
+<hr>
+<h2 id="reporting-issues">Reporting Issues</h2>
+<p>Please use the provided issue templates:</p>
+<ul>
+<li>Bug report</li>
+<li>Feature request</li>
+</ul>
+<p>When reporting a bug, include:</p>
+<ul>
+<li>Steps to reproduce</li>
+<li>Expected behavior</li>
+<li>Actual behavior</li>
+<li>Mediatron version</li>
+<li>Environment details (.NET version, OS, etc.)</li>
+<li>A minimal reproducible example if possible</li>
+</ul>
+<hr>
+<h2 id="versioning--breaking-changes">Versioning &amp; Breaking Changes</h2>
+<p>Mediatron follows Semantic Versioning (SemVer):</p>
+<ul>
+<li>PATCH: backward-compatible bug fixes</li>
+<li>MINOR: backward-compatible features</li>
+<li>MAJOR: breaking changes</li>
+</ul>
+<p>Breaking changes must:</p>
+<ul>
+<li>Be clearly documented in <code>CHANGELOG.md</code></li>
+<li>Include migration guidance when possible</li>
+</ul>
+<hr>
+<p>Thank you for helping improve Mediatron</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/ferdikurnazdm/Mediatron/blob/main/CONTRIBUTING.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mediatron - a lightweight mediator library for .NET
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

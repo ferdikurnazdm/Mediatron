@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Mediatron | Mediatron Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Mediatron | Mediatron Documentation ">
+      
+      
+      <link rel="icon" href="docs/images/logo.png">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/ferdikurnazdm/Mediatron/blob/main/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="docs/images/logo.png" alt="Mediatron">
+            Mediatron
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="mediatron">Mediatron</h1>
+
+<p><strong>Mediatron</strong> is a small, fast, and easy-to-understand <strong>mediator library for .NET</strong>.</p>
+<p>It helps you keep your code clean by separating &quot;what to do&quot; (a <strong>request</strong>) from &quot;how to do it&quot; (a <strong>handler</strong>). This pattern is often called <strong>CQRS</strong> (Command Query Responsibility Segregation), and Mediatron also supports <strong>events</strong> (Pub/Sub) so different parts of your app can react to something that happened, without knowing about each other.</p>
+<p>Think of Mediatron as a <strong>post office</strong> for your application:</p>
+<ul>
+<li>You write a letter (a <em>request</em> or a <em>notification</em>).</li>
+<li>You hand it to the mediator (the <em>post office</em>).</li>
+<li>The mediator finds the right person (the <em>handler</em>) and delivers it.</li>
+<li>You never need to know who the handler is or where it lives — the mediator takes care of that.</li>
+</ul>
+<hr>
+<h2 id="why-would-i-use-this">Why would I use this?</h2>
+<p>Without a mediator, your controllers and services end up calling many other services directly, and everything becomes tightly connected and hard to test.</p>
+<p>With Mediatron:</p>
+<ul>
+<li>Your controller only talks to <code>IMediator</code>.</li>
+<li>Each piece of business logic lives in its own small, focused handler class.</li>
+<li>Adding new features means <strong>adding a new file</strong>, not editing old ones.</li>
+<li>It's easy to unit test each handler on its own.</li>
+</ul>
+<hr>
+<h2 id="features">Features</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>✅ Zero Bloat</td>
+<td>Small codebase, no unnecessary dependencies.</td>
+</tr>
+<tr>
+<td>✅ CQRS Support</td>
+<td>Send commands and queries with strong typing.</td>
+</tr>
+<tr>
+<td>✅ Pub/Sub Notifications</td>
+<td>One event can be handled by many listeners at once.</td>
+</tr>
+<tr>
+<td>✅ Pipeline Behaviors</td>
+<td>Add cross-cutting logic (logging, validation, etc.) around your handlers.</td>
+</tr>
+<tr>
+<td>✅ Native DI Integration</td>
+<td>Works directly with <code>Microsoft.Extensions.DependencyInjection</code>.</td>
+</tr>
+<tr>
+<td>✅ Fully Tested</td>
+<td>Covered by unit tests (xUnit, FluentAssertions, NSubstitute).</td>
+</tr>
+<tr>
+<td>✅ XML Documented</td>
+<td>Full IntelliSense/documentation comments in the source code.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>.NET 10.0 or later</li>
+<li><code>Microsoft.Extensions.DependencyInjection</code></li>
+</ul>
+<hr>
+<h2 id="installation">Installation</h2>
+<p>Install Mediatron from NuGet using the .NET CLI:</p>
+<pre><code class="lang-bash">dotnet add package Mediatron
+</code></pre>
+<hr>
+<h2 id="getting-started">Getting Started</h2>
+<p>This section walks you through the basics step by step, using a simple &quot;create a product&quot; example.</p>
+<h3 id="step-1--register-mediatron">Step 1 — Register Mediatron</h3>
+<p>Mediatron scans one assembly (usually your own project) and automatically finds and registers every handler it can find. You only need to do this once, when you set up your app.</p>
+<pre><code class="lang-csharp">using Mediatron;
+using Microsoft.Extensions.DependencyInjection;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Scan the current assembly for handlers and register everything Mediatron needs
+builder.Services.AddMediatron(typeof(Program).Assembly);
+
+var app = builder.Build();
+</code></pre>
+<h3 id="step-2--create-a-request">Step 2 — Create a Request</h3>
+<p>A <strong>request</strong> describes <em>what</em> you want to happen. There are two kinds:</p>
+<ul>
+<li><code>IRequest</code> — &quot;do something&quot;, no result expected (like a command that just performs an action).</li>
+<li><code>IRequest&lt;TResponse&gt;</code> — &quot;do something and give me a result back&quot;.</li>
+</ul>
+<pre><code class="lang-csharp">using Mediatron;
+
+// A request that returns an int (the new product's id)
+public record CreateProductCommand(string Name, decimal Price) : IRequest&lt;int&gt;;
+</code></pre>
+<h3 id="step-3--create-a-handler">Step 3 — Create a Handler</h3>
+<p>A <strong>handler</strong> describes <em>how</em> to do it. Every request needs <strong>exactly one</strong> matching handler.</p>
+<pre><code class="lang-csharp">using Mediatron;
+
+public class CreateProductCommandHandler : IRequestHandler&lt;CreateProductCommand, int&gt;
+{
+    public async Task&lt;int&gt; Handle(CreateProductCommand request, CancellationToken cancellationToken)
+    {
+        // Put your business logic here, e.g. save the product to a database
+        int generatedId = 42;
+
+        return await Task.FromResult(generatedId);
+    }
+}
+</code></pre>
+<h3 id="step-4--send-the-request">Step 4 — Send the Request</h3>
+<p>Inject <code>IMediator</code> wherever you need it (for example, in an ASP.NET Core controller) and call <code>SendAsync</code>.</p>
+<pre><code class="lang-csharp">[ApiController]
+[Route(&quot;api/[controller]&quot;)]
+public class ProductsController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public ProductsController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpPost]
+    public async Task&lt;IActionResult&gt; Create([FromBody] CreateProductCommand command)
+    {
+        var productId = await _mediator.SendAsync&lt;CreateProductCommand, int&gt;(command);
+        return Ok(new { ProductId = productId });
+    }
+}
+</code></pre>
+<p>If your request does <strong>not</strong> return a value, just implement <code>IRequest</code> and call the simpler overload:</p>
+<pre><code class="lang-csharp">public record DeleteProductCommand(int ProductId) : IRequest;
+
+await _mediator.SendAsync(deleteCommand);
+</code></pre>
+<hr>
+<h2 id="notifications-events">Notifications (Events)</h2>
+<p>Sometimes one thing happening should trigger <strong>several</strong> independent reactions — for example, &quot;a product was created&quot; might need to update stock <strong>and</strong> send an email. This is what <strong>notifications</strong> are for.</p>
+<p>Unlike a request, a notification can have <strong>zero, one, or many</strong> handlers, and every registered handler will be called.</p>
+<pre><code class="lang-csharp">// 1. Define the event
+public record ProductCreatedEvent(int ProductId, string ProductName) : INotification;
+
+// 2. Handler A – updates stock
+public class NotifyStockSystemHandler : INotificationHandler&lt;ProductCreatedEvent&gt;
+{
+    public async Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+    {
+        // update stock system...
+        await Task.CompletedTask;
+    }
+}
+
+// 3. Handler B – sends an email
+public class SendEmailToAdminHandler : INotificationHandler&lt;ProductCreatedEvent&gt;
+{
+    public async Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+    {
+        // send email...
+        await Task.CompletedTask;
+    }
+}
+
+// 4. Publish the event — both handlers above will run
+await _mediator.PublishAsync(new ProductCreatedEvent(42, &quot;Laptop&quot;));
+</code></pre>
+<hr>
+<h2 id="pipeline-behaviors-advanced">Pipeline Behaviors (Advanced)</h2>
+<p>A <strong>pipeline behavior</strong> lets you run code <strong>before and after</strong> a handler runs — without touching the handler itself. This is great for things like logging, validation, or timing.</p>
+<pre><code class="lang-csharp">public class DeleteProductIdValidationBehavior : IPipelineBehavior&lt;DeleteProductCommand&gt;
+{
+    public async Task Handle(
+        DeleteProductCommand request,
+        RequestHandlerDelegate next,
+        CancellationToken cancellationToken)
+    {
+        if (request.ProductId &lt;= 0)
+            throw new ArgumentException(&quot;Product Id must be greater than zero.&quot;);
+
+        // Call the next step in the pipeline (this eventually calls the handler)
+        await next();
+    }
+}
+</code></pre>
+<p>Mediatron automatically discovers and registers any class that implements <code>IPipelineBehavior&lt;TRequest&gt;</code> or <code>IPipelineBehavior&lt;TRequest, TResponse&gt;</code> when you call <code>AddMediatron</code>.</p>
+<hr>
+<h2 id="full-working-example">Full Working Example</h2>
+<p>The repository includes a runnable console sample at <code>sample/Mediatron.Sample</code> that demonstrates:</p>
+<ul>
+<li>Registering Mediatron</li>
+<li>Sending a command that returns a value (<code>CreateProductCommand</code>)</li>
+<li>Publishing an event to multiple handlers (<code>ProductCreatedEvent</code>)</li>
+<li>Sending a command with no return value (<code>DeleteProductCommand</code>)</li>
+<li>A logging pipeline behavior</li>
+</ul>
+<p>Run it with:</p>
+<pre><code class="lang-bash">cd sample/Mediatron.Sample
+dotnet run
+</code></pre>
+<hr>
+<h2 id="running-the-tests">Running the Tests</h2>
+<p>The test suite uses <strong>xUnit</strong>, <strong>FluentAssertions</strong>, and <strong>NSubstitute</strong>.</p>
+<pre><code class="lang-bash">dotnet test
+</code></pre>
+<hr>
+<h2 id="project-structure">Project Structure</h2>
+<pre><code>Mediatron/
+├── src/Mediatron/              # The library itself
+│   ├── Abstractions/            # Interfaces: IRequest, INotification, IPipelineBehavior, etc.
+│   ├── Core/                    # IMediator and its implementation (Mediator)
+│   └── Extensions/              # AddMediatron() DI registration
+├── sample/Mediatron.Sample/    # A runnable example console app
+└── test/Mediatron.UnitTest/    # Unit tests
+</code></pre>
+<hr>
+<h2 id="documentation">Documentation</h2>
+<p>For a deeper, guided walkthrough of every concept (requests, handlers, notifications, and pipeline behaviors), see the full documentation site built with <strong>DocFX</strong> in the <a href="index.html">documentation</a> folder of this repository.</p>
+<p>To build and view it locally:</p>
+<pre><code class="lang-bash">dotnet tool install -g docfx
+cd docfx
+docfx docfx.json --serve
+</code></pre>
+<p>Then open your browser at <code>http://localhost:8080</code>.</p>
+<hr>
+<h2 id="contributing">Contributing</h2>
+<p>Contributions are welcome! Please see <a href="CONTRIBUTING.html">CONTRIBUTING.md</a> and follow the <a href="CODE_OF_CONDUCT.html">Code of Conduct</a>.</p>
+<h2 id="security">Security</h2>
+<p>If you discover a security issue, please read <a href="SECURITY.html">SECURITY.md</a> for how to report it responsibly.</p>
+<h2 id="license">License</h2>
+<p>Mediatron is licensed under the <a href="./LICENSE">MIT License</a>.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/ferdikurnazdm/Mediatron/blob/main/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mediatron - a lightweight mediator library for .NET
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

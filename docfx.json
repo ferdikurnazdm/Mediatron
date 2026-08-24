@@ -1,0 +1,42 @@
+
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../src/Mediatron",
+          "files": [ "**/*.csproj" ]
+        }
+      ],
+      "dest": "api",
+      "includePrivateMembers": false,
+      "disableGitFeatures": false,
+      "disableDefaultFilter": false
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [ "docs/api/**.yml", "docs/api/index.md" ]
+      },
+      {
+        "files": [ "docs/articles/**.md", "docs/articles/**/toc.yml", "toc.yml", "*.md" ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [ "docs/images/**" ]
+      }
+    ],
+    "output": "_site",
+    "template": [ "default", "modern" ],
+    "globalMetadata": {
+      "_appName": "Mediatron",
+      "_appTitle": "Mediatron Documentation",
+      "_enableSearch": true,
+      "_appFooter": "Mediatron - a lightweight mediator library for .NET",
+      "_appLogoPath": "docs/images/logo.png",
+      "_appFaviconPath": "docs/images/logo.png"
+    }
+  }
+}

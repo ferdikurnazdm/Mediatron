@@ -1,6 +1,6 @@
-# Contributing to Resultify
+# Contributing to Mediatron
 
-Thank you for your interest in contributing to Resultify
+Thank you for your interest in contributing to Mediatron
 We welcome bug reports, improvements, documentation updates, and new ideas.
 
 This guide explains how to set up the project locally and how to submit changes properly.
@@ -30,8 +30,8 @@ dotnet --version
 ## Clone the Repository
 
 ```bash
-git clone https://github.com/Monadion/Resultify.git
-cd Resultify
+git clone https://github.com/ferdikurnazdm/Mediatron.git
+cd Mediatron
 ```
 
 ---
@@ -79,7 +79,7 @@ If your change affects:
 
 Please update:
 
-- Relevant documentation under `doc/`
+- Relevant documentation under `docs/`
 - `CHANGELOG.md` (if applicable)
 
 ---
@@ -133,7 +133,7 @@ When reporting a bug, include:
 - Steps to reproduce
 - Expected behavior
 - Actual behavior
-- Resultify version
+- Mediatron version
 - Environment details (.NET version, OS, etc.)
 - A minimal reproducible example if possible
 
@@ -141,7 +141,7 @@ When reporting a bug, include:
 
 ## Versioning & Breaking Changes
 
-Resultify follows Semantic Versioning (SemVer):
+Mediatron follows Semantic Versioning (SemVer):
 
 - PATCH: backward-compatible bug fixes
 - MINOR: backward-compatible features
@@ -154,4 +154,4 @@ Breaking changes must:
 
 ---
 
-Thank you for helping improve Resultify 🚀
+Thank you for helping improve Mediatron

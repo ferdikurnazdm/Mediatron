@@ -2,14 +2,14 @@
 
 ## Supported Versions
 
-We actively maintain the latest major version of Resultify.
+We actively maintain the latest major version of Mediatron.
 
 Older major versions may not receive security updates.
 
 | Version | Supported |
 |---------|-----------|
-| Latest  | ✅ Yes     |
-| Older   | ❌ No      |
+| Latest  | ✅ Yes    |
+| Older   | ❌ No     |
 
 ---
 

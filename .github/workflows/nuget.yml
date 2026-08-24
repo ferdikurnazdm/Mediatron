@@ -7,9 +7,9 @@ on:
   workflow_dispatch: {}
 
 jobs:
-  # 1. ADIM: Test Süreci (Eğer testler geçmezse paketleme hiç başlamaz)
   test:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -24,10 +24,14 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release --no-restore --verbosity normal
 
-  # 2. ADIM: Derleme, Paketleme ve Yükleme Süreci
   publish:
     runs-on: ubuntu-latest
-    needs: test # Testler başarıyla biterse burası çalışır
+    needs: test
+
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - uses: actions/checkout@v4
 
@@ -36,18 +40,26 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # Nokta atışı sadece ana projeyi restore et
       - name: Restore
         run: dotnet restore src/Mediatron/Mediatron.csproj
 
-      # Aynı sunucu içinde önce BUILD et (DLL diske yazılsın)
       - name: Build
         run: dotnet build src/Mediatron/Mediatron.csproj --configuration Release --no-restore
 
-      # Aynı sunucu içinde peşinden PACK et (Hata vermeden paketlensin)
       - name: Pack
-        run: dotnet pack src/Mediatron/Mediatron.csproj --configuration Release --no-build --no-restore
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          dotnet pack src/Mediatron/Mediatron.csproj \
+            --configuration Release \
+            --no-build \
+            --no-restore \
+            -p:PackageVersion=$VERSION
 
-      # Sadece ana projenin altındaki paketi yükle (Sample asla gidemez)
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ferdikurnazdm
+
       - name: Push
-        run: dotnet nuget push src/Mediatron/bin/Release/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push src/Mediatron/bin/Release/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

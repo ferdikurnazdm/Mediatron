@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
 
     <!-- NuGet Paket Meta Verileri -->
-    <PackageId>Meditron</PackageId>
+    <PackageId>Mediatron</PackageId>
     <Version>1.0.0</Version>
     <Authors>ferdikurnazdm</Authors>
     <Company>ferdikurnazdm</Company>

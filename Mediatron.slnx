@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/sample/">
+    <Project Path="sample/Mediatron.Sample/Mediatron.Sample.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Mediatron/Mediatron.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Mediatron.UnitTest/Mediatron.UnitTest.csproj" />
+  </Folder>
+</Solution>

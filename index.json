@@ -2,7 +2,7 @@
   "CHANGELOG.html": {
     "href": "CHANGELOG.html",
     "title": "Changelog | Mediatron Documentation",
-    "summary": "Changelog All notable changes to this project will be documented in this file. Unreleased"
+    "summary": "Changelog All notable changes to this project will be documented in this file. Unreleased 1.0.1 - 2026-08-24 Fixed fixed nuget package id problem. 1.0.0 - 2026-08-24 Added prepared and published project."
   },
   "CODE_OF_CONDUCT.html": {
     "href": "CODE_OF_CONDUCT.html",

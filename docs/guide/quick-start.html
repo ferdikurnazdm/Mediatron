@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mediatron Quick Start</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+
+<section class="hero">
+<img class="hero-logo" src="../assets/images/logo.png">
+<h1>Quick Start</h1>
+
+<pre><code>dotnet add package Mediatron
+
+services.AddMediatron(
+    Assembly.GetExecutingAssembly()
+);
+
+var mediator =
+    serviceProvider.GetRequiredService&lt;IMediator&gt;();
+
+
+int newId =
+    await mediator.SendAsync&lt;CreateProductCommand, int&gt;(
+        command
+    );
+
+
+await mediator.SendAsync(
+    new DeleteProductCommand(newId)
+);</code></pre>
+
+<h2>Notifications</h2>
+
+<pre><code>await mediator.PublishAsync(
+    new ProductCreatedNotification(productId)
+);</code></pre>
+
+</section>
+
+</body>
+</html>

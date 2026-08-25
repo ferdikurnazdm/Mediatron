@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mediatron - Lightweight Mediator Library for .NET</title>
+<link rel="icon" href="assets/images/logo.png">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+<div class="brand">
+<img src="assets/images/logo.png">
+<span>Mediatron</span>
+</div>
+<nav>
+<a href="#features">Features</a>
+<a href="guide/quick-start.html">Docs</a>
+<a href="https://github.com/ferdikurnazdm/Mediatron">GitHub</a>
+</nav>
+</header>
+
+<section class="hero">
+<img class="hero-logo" src="assets/images/logo.png">
+<h1>Clean message flows<br>for modern .NET applications.</h1>
+<p>A lightweight mediator library for requests, notifications and pipeline behaviors.</p>
+
+<div class="buttons">
+<a class="btn" href="guide/quick-start.html">Get Started</a>
+<a class="btn secondary" href="https://github.com/ferdikurnazdm/Mediatron">GitHub</a>
+</div>
+
+<pre><code>var productId =
+    await mediator.SendAsync&lt;CreateProductCommand, int&gt;(command);
+
+await mediator.SendAsync(
+    new DeleteProductCommand(productId)
+);</code></pre>
+</section>
+
+<section id="features" class="features">
+<div class="card"><h3>Request / Response</h3><p>Send commands and queries with strongly typed responses.</p></div>
+<div class="card"><h3>Notifications</h3><p>Publish events and execute multiple handlers.</p></div>
+<div class="card"><h3>Pipeline Behaviors</h3><p>Add logging, validation and cross-cutting workflows.</p></div>
+<div class="card"><h3>Async First</h3><p>Built for modern asynchronous .NET applications.</p></div>
+</section>
+
+<footer>
+Mediatron · Lightweight Mediator Library for .NET
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,79 @@
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Inter,Arial,sans-serif;
+background:radial-gradient(circle at top,#082c55,#050b18 60%);
+color:#e8f5ff;
+}
+.nav{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:24px 8%;
+}
+.brand{
+display:flex;
+align-items:center;
+gap:12px;
+font-size:26px;
+font-weight:700;
+}
+.brand img{width:42px}
+.nav a{
+color:#cdeaff;
+text-decoration:none;
+margin-left:25px;
+}
+.hero{
+text-align:center;
+padding:70px 8%;
+}
+.hero-logo{
+width:130px;
+filter:drop-shadow(0 0 35px #008cff);
+}
+.hero h1{
+font-size:56px;
+background:linear-gradient(90deg,#0066ff,#00d4ff);
+-webkit-background-clip:text;
+color:transparent;
+}
+.hero p{
+font-size:22px;
+color:#b8d9f5;
+}
+.buttons{margin:40px}
+.btn{
+background:#008cff;
+color:white;
+padding:14px 28px;
+border-radius:12px;
+text-decoration:none;
+font-weight:bold;
+margin:8px;
+}
+.secondary{background:#10233b}
+pre{
+max-width:760px;
+margin:25px auto;
+text-align:left;
+background:#020817;
+border:1px solid #174d82;
+padding:25px;
+border-radius:18px;
+overflow:auto;
+}
+.features{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+gap:22px;
+padding:50px 8%;
+}
+.card{
+background:#0b1628;
+border:1px solid #174d82;
+padding:28px;
+border-radius:20px;
+}
+.card h3{color:#00d4ff}
+footer{text-align:center;padding:40px;color:#8fb7d9}

@@ -1,0 +1,1 @@
+console.log('Mediatron docs v2 loaded');

@@ -1,6 +1,4 @@
-using System;
-
-namespace Mediatron.Sample;
+namespace Mediatron.Sample.Features.Products.CreateProduct;
 
 public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, int>
 {
@@ -17,8 +15,8 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
 
         int productId = 101;
 
-        var productCreatedEvent = new ProductCreatedEvent(productId, request.Name);
-        
+        ProductCreatedEvent productCreatedEvent = new(productId, request.Name);
+
         Console.WriteLine("[Handler] ProductCreatedEvent fırlatılıyor (PublishAsync)...");
 
         await _mediator.PublishAsync(productCreatedEvent, cancellationToken);

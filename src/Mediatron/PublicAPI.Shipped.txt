@@ -1,0 +1,36 @@
+#nullable enable
+Mediatron.IBaseRequest
+Mediatron.IMediator
+Mediatron.IMediator.PublishAsync<TNotification>(TNotification notification) -> System.Threading.Tasks.Task!
+Mediatron.IMediator.PublishAsync<TNotification>(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.IMediator.SendAsync<TRequest, TResponse>(TRequest request) -> System.Threading.Tasks.Task<TResponse>!
+Mediatron.IMediator.SendAsync<TRequest, TResponse>(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResponse>!
+Mediatron.IMediator.SendAsync<TRequest>(TRequest request) -> System.Threading.Tasks.Task!
+Mediatron.IMediator.SendAsync<TRequest>(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.INotification
+Mediatron.INotificationHandler<TNotification>
+Mediatron.INotificationHandler<TNotification>.Handle(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.IPipelineBehavior<TRequest, TResponse>
+Mediatron.IPipelineBehavior<TRequest, TResponse>.Handle(TRequest request, Mediatron.RequestHandlerDelegate<TResponse>! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResponse>!
+Mediatron.IPipelineBehavior<TRequest>
+Mediatron.IPipelineBehavior<TRequest>.Handle(TRequest request, Mediatron.RequestHandlerDelegate! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.IRequest
+Mediatron.IRequest<TResponse>
+Mediatron.IRequestHandler<TRequest, TResponse>
+Mediatron.IRequestHandler<TRequest, TResponse>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResponse>!
+Mediatron.IRequestHandler<TRequest>
+Mediatron.IRequestHandler<TRequest>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.Mediator
+Mediatron.Mediator.Mediator(System.IServiceProvider! serviceProvider) -> void
+Mediatron.Mediator.PublishAsync<TNotification>(TNotification notification) -> System.Threading.Tasks.Task!
+Mediatron.Mediator.PublishAsync<TNotification>(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.Mediator.SendAsync<TRequest, TResponse>(TRequest request) -> System.Threading.Tasks.Task<TResponse>!
+Mediatron.Mediator.SendAsync<TRequest, TResponse>(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResponse>!
+Mediatron.Mediator.SendAsync<TRequest>(TRequest request) -> System.Threading.Tasks.Task!
+Mediatron.Mediator.SendAsync<TRequest>(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Mediatron.RequestHandlerDelegate
+Mediatron.RequestHandlerDelegate<TResponse>
+Mediatron.ServiceCollectionExtensions
+static Mediatron.ServiceCollectionExtensions.AddMediatron(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Reflection.Assembly! assembly) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+virtual Mediatron.RequestHandlerDelegate.Invoke() -> System.Threading.Tasks.Task!
+virtual Mediatron.RequestHandlerDelegate<TResponse>.Invoke() -> System.Threading.Tasks.Task<TResponse>!

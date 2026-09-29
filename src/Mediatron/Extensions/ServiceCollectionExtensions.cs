@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
     /// Registers Meditron core services, request handlers, and notification handlers from the specified assemblies.
     /// </summary>
     /// <param name="services">The service collection to add services to.</param>
-    /// <param name="assemblies">The assemblies to scan for handlers.</param>
+    /// <param name="assembly">The assemblies to scan for handlers.</param>
     /// <returns>The same service collection so that multiple calls can be chained.</returns>
     public static IServiceCollection AddMediatron(this IServiceCollection services, Assembly assembly)
     {

@@ -1,5 +1,7 @@
 using System;
 
+using Mediatron.Sample.Features.Products.CreateProduct;
+
 namespace Mediatron.UnitTest;
 
 public class CreateProductCommandHandlerTests
@@ -10,9 +12,9 @@ public class CreateProductCommandHandlerTests
         // Arrange 
         var mediatorMock = Substitute.For<IMediator>();
         
-        var handler = new Mediatron.Sample.CreateProductCommandHandler(mediatorMock);
+        var handler = new CreateProductCommandHandler(mediatorMock);
         
-        var command = new Mediatron.Sample.CreateProductCommand("Gaming Laptop", 45000m);
+        var command = new CreateProductCommand("Gaming Laptop", 45000m);
 
         var cancellationToken = CancellationToken.None;
 

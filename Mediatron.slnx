@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Mediatron/Mediatron.csproj" />
+    <Project Path="src/Snippets/Snippets.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Mediatron.UnitTest/Mediatron.UnitTest.csproj" />

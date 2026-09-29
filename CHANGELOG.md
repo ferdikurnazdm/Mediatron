@@ -4,8 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-09-29
+
 ## Added
 
+- Added compiled documentation snippets for core Mediatron usage.
+- Added PublicAPI shipped/unshipped tracking.
+- Added .NET 8 support alongside .NET 10.
 - project website **Docs** tab returned to github wiki page.
 
 ## Removed
@@ -14,6 +19,8 @@ All notable changes to this project will be documented in this file.
 
 ## Changed
 
+- Completed missing XML documentation across public APIs.
+- Improved NuGet and project documentation structure.
 - edited **`nuget.yml`** file.
 
 ## [1.0.1] - 2026-08-24
@@ -32,5 +39,6 @@ All notable changes to this project will be documented in this file.
 
 
 [unreleased]: https://github.com/ferdikurnazdm/Mediatron/
+[1.1.1]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v1.1.1
 [1.0.1]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v1.0.0

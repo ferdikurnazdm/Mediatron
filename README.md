@@ -1,5 +1,19 @@
 # Mediatron
 
+[![NuGet Version](https://img.shields.io/nuget/v/Mediatron.svg)](https://www.nuget.org/packages/Mediatron)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/Mediatron?label=Downloads)](https://www.nuget.org/packages/Mediatron)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub](https://img.shields.io/badge/GitHub-ferdikurnazdm%2FMediatron-black?logo=github)](https://github.com/ferdikurnazdm/Mediatron)
+[![Build](https://img.shields.io/github/actions/workflow/status/ferdikurnazdm/Mediatron/nuget.yml?branch=main&label=Build)](https://github.com/ferdikurnazdm/Mediatron/actions/workflows/nuget.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=coverage)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=ferdikurnazdm_Mediatron&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=ferdikurnazdm_Mediatron)
+
 **Mediatron** is a small, fast, and easy-to-understand **mediator library for .NET**.
 
 It helps you keep your code clean by separating "what to do" (a **request**) from "how to do it" (a **handler**). This pattern is often called **CQRS** (Command Query Responsibility Segregation), and Mediatron also supports **events** (Pub/Sub) so different parts of your app can react to something that happened, without knowing about each other.

@@ -14,7 +14,7 @@ public sealed class DeleteProductIdValidationBehavior
         {
             throw new ArgumentException(
                 "Product Id must be greater than zero.",
-                nameof(request.ProductId));
+                nameof(request));
         }
     }
 }

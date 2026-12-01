@@ -1,16 +1,18 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-<title>Mediatron Quick Start</title>
-<link rel="stylesheet" href="../assets/css/style.css">
+    <title>Mediatron Quick Start</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
 </head>
+
 <body>
 
-<section class="hero">
-<img class="hero-logo" src="../assets/images/logo.png">
-<h1>Quick Start</h1>
+    <section class="hero">
+        <img class="hero-logo" src="../assets/images/logo.png" alt="Mediatron Logo">
+        <h1>Quick Start</h1>
 
-<pre><code>dotnet add package Mediatron
+        <pre><code>dotnet add package Mediatron
 
 services.AddMediatron(
     Assembly.GetExecutingAssembly()
@@ -30,13 +32,14 @@ await mediator.SendAsync(
     new DeleteProductCommand(newId)
 );</code></pre>
 
-<h2>Notifications</h2>
+        <h2>Notifications</h2>
 
-<pre><code>await mediator.PublishAsync(
+        <pre><code>await mediator.PublishAsync(
     new ProductCreatedNotification(productId)
 );</code></pre>
 
-</section>
+    </section>
 
 </body>
+
 </html>

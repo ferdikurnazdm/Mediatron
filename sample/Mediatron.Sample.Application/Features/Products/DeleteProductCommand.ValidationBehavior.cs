@@ -1,8 +1,6 @@
-using System;
+namespace Mediatron.Sample.Application.Features.Products;
 
-namespace Mediatron.Sample;
-
-public sealed class DeleteProductIdValidationBehavior
+public sealed class DeleteProductCommandValidationBehavior
     : IPipelineBehavior<DeleteProductCommand>
 {
     public async Task Handle(
@@ -16,5 +14,7 @@ public sealed class DeleteProductIdValidationBehavior
                 "Product Id must be greater than zero.",
                 nameof(request));
         }
+
+        await next();
     }
 }

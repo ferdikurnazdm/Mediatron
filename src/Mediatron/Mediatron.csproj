@@ -8,55 +8,64 @@
     <!-- NuGet Paket Meta Verileri -->
     <Title>Mediatron</Title>
     <PackageId>Mediatron</PackageId>
-
     <Description>A lightweight, fast, and clean alternative to MediatR built from scratch for .NET.</Description>
-    
     <Authors>ferdikurnazdm</Authors>
     <Company>ferdikurnazdm</Company>
-    
     <PackageProjectUrl>https://ferdikurnazdm.github.io/Mediatron/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ferdikurnazdm/Mediatron</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    
     <PackageTags>mediator;cqrs;notification;publish;di</PackageTags>
-    
     <PackageIcon>logo.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    
     <Copyright>Copyright © 2026 ferdikurnazdm</Copyright>
-
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-
   </PropertyGroup>
 
+  <!-- NuGet Dependencies -->
   <ItemGroup>
-      <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- Public API Tracking -->
   <ItemGroup>
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
+  <!-- Source Generator Build Reference -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <ProjectReference
+      Include="..\Mediatron.SourceGenerators\Mediatron.SourceGenerators.csproj"
+      ReferenceOutputAssembly="false"
+      PrivateAssets="all" />
   </ItemGroup>
 
-    <ItemGroup>
-        <None Include="..\..\LICENSE">
-            <Pack>True</Pack>
-            <PackagePath>\</PackagePath>
-        </None>
-        <None Include="..\..\logo.png">
-            <Pack>True</Pack>
-            <PackagePath>\</PackagePath>
-        </None>
-        <None Include="..\..\README.md">
-            <Pack>True</Pack>
-            <PackagePath>\</PackagePath>
-        </None>
-    </ItemGroup>
+  <!-- Source Generator Packaging -->
+  <ItemGroup>
+    <None
+      Include="..\Mediatron.SourceGenerators\bin\$(Configuration)\netstandard2.0\Mediatron.SourceGenerators.dll"
+      Pack="true"
+      PackagePath="analyzers/dotnet/cs/"
+      Visible="false" />
+  </ItemGroup>
+
+  <!-- NuGet Package Files -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Include="..\..\logo.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Include="..\..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
 
 
 

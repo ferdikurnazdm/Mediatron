@@ -1,8 +1,6 @@
-﻿using System.Reflection;
-
-using Mediatron;
-using Mediatron.Sample;
-using Mediatron.Sample.Features.Products.CreateProduct;
+﻿using Mediatron;
+using Mediatron.Sample.Application.Features.Products;
+using Mediatron.Sample.Scenarios;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -11,24 +9,37 @@ ServiceCollection services = new();
 
 services.AddLogging(builder => builder.AddConsole());
 
-services.AddMediatron(Assembly.GetExecutingAssembly());
+services.AddMediatron(typeof(CreateProductCommand).Assembly);
 
 ServiceProvider serviceProvider = services.BuildServiceProvider();
 
+
+
+
 IMediator mediator = serviceProvider.GetRequiredService<IMediator>();
 
-Console.WriteLine("--- Konsol Testi Başlıyor ---\n");
+Console.WriteLine("##### Sample Started #####\n");
 
-CreateProductCommand command = new("Laptop", 35000m);
+using CancellationTokenSource cancellationTokenSource = new();
 
-int newId = await mediator.SendAsync<CreateProductCommand, int>(command);
+CancellationToken cancellationToken = cancellationTokenSource.Token;
 
-Console.WriteLine($"\n--- İşlem Tamamlandı. Oluşan Ürün ID: {newId} ---\n");
+CreateProductScenario createProductScenario = new(mediator);
 
-Console.WriteLine("--- Silme İşlemi Başlıyor ---");
+UpdateProductScenario updateProductScenario = new(mediator);
 
-DeleteProductCommand deleteCommand = new(newId);
+DeleteProductScenario deleteProductScenario = new(mediator);
 
-await mediator.SendAsync(deleteCommand);
+await createProductScenario.ScenarioWithoutCancellationToken();
 
-Console.WriteLine("--- Silme İşlemi Tamamlandı ---");
+await createProductScenario.ScenarioWithCancellationToken(cancellationToken);
+
+await updateProductScenario.ScenarioWithoutCancellationToken(1);
+
+await updateProductScenario.ScenarioWithCancellationToken(1, cancellationToken);
+
+await deleteProductScenario.ScenarioWithoutCancellationToken(1);
+
+await deleteProductScenario.ScenarioWithCancellationToken(1, cancellationToken);
+
+Console.WriteLine("##### Sample Complated #####\n");

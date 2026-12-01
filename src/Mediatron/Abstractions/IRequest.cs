@@ -11,4 +11,4 @@ public interface IRequest : IBaseRequest { }
 /// Represents a marker interface for a request that returns a response of type <typeparamref name="TResponse"/>.
 /// </summary>
 /// <typeparam name="TResponse">The type of response returned by handling this request.</typeparam>
-public interface IRequest<TResponse> : IRequest { }
+public interface IRequest<TResponse> : IBaseRequest { }

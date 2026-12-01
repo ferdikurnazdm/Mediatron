@@ -1,4 +1,6 @@
-namespace Mediatron.Sample.Features.Products.CreateProduct;
+﻿using Mediatron.Sample.Application.Features.Products.Events;
+
+namespace Mediatron.Sample.Application.Features.Products;
 
 public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, int>
 {

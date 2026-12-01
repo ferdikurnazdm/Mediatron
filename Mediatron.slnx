@@ -1,12 +1,28 @@
 <Solution>
   <Folder Name="/sample/">
+    <Project Path="sample/Mediatron.Sample.Application/Mediatron.Sample.Application.csproj" Id="1c987337-8221-4d30-ae47-2fa8c431cf3a" />
     <Project Path="sample/Mediatron.Sample/Mediatron.Sample.csproj" />
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="CHANGELOG.md" />
+    <File Path="CODE_OF_CONDUCT.md" />
+    <File Path="CONTRIBUTING.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="LICENSE" />
+    <File Path="logo.png" />
+    <File Path="README.md" />
+    <File Path="SECURITY.md" />
+  </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Mediatron.SourceGenerators/Mediatron.SourceGenerators.csproj" />
     <Project Path="src/Mediatron/Mediatron.csproj" />
     <Project Path="src/Snippets/Snippets.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/Mediatron.SourceGenerators.UnitTest/Mediatron.SourceGenerators.UnitTest.csproj" Id="95912fca-2474-4982-9f29-a9824b283363" />
     <Project Path="test/Mediatron.UnitTest/Mediatron.UnitTest.csproj" />
   </Folder>
 </Solution>

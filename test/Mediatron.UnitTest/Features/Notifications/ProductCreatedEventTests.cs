@@ -1,8 +1,8 @@
-using System;
+using Mediatron.Sample.Application.Features.Products.Events;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Mediatron.UnitTest;
+namespace Mediatron.UnitTest.Features.Notifications;
 
 public class ProductCreatedEventTests
 {
@@ -10,33 +10,33 @@ public class ProductCreatedEventTests
     public async Task PublishAsync_Should_Trigger_All_Registered_Notification_Handlers()
     {
         // Arrange 
-        var services = new ServiceCollection();
+        ServiceCollection services = new();
 
-        var notification = new Sample.ProductCreatedEvent(101, "Gaming Laptop");
+        ProductCreatedEvent notification = new(101, "Gaming Laptop");
 
-        var stockHandlerMock = Substitute.For<INotificationHandler<Sample.ProductCreatedEvent>>();
+        INotificationHandler<ProductCreatedEvent> stockHandlerMock = Substitute.For<INotificationHandler<ProductCreatedEvent>>();
 
-        var emailHandlerMock = Substitute.For<INotificationHandler<Sample.ProductCreatedEvent>>();
+        INotificationHandler<ProductCreatedEvent> emailHandlerMock = Substitute.For<INotificationHandler<ProductCreatedEvent>>();
 
-        services.AddTransient(_ => stockHandlerMock);
+        _ = services.AddTransient(_ => stockHandlerMock);
 
-        services.AddTransient(_ => emailHandlerMock);
+        _ = services.AddTransient(_ => emailHandlerMock);
 
-        var serviceProvider = services.BuildServiceProvider();
-        
-        var mediator = new Mediator(serviceProvider);
+        ServiceProvider serviceProvider = services.BuildServiceProvider();
+
+        Mediator mediator = new(serviceProvider);
 
         // Act 
         await mediator.PublishAsync(notification, CancellationToken.None);
 
         // Assert 
         await stockHandlerMock.Received(1).Handle(
-            Arg.Is<Sample.ProductCreatedEvent>(e => e.ProductId == 101 && e.ProductName == "Gaming Laptop"),
+            Arg.Is<ProductCreatedEvent>(e => e.ProductId == 101 && e.ProductName == "Gaming Laptop"),
             Arg.Any<CancellationToken>()
         );
 
         await emailHandlerMock.Received(1).Handle(
-            Arg.Is<Sample.ProductCreatedEvent>(e => e.ProductId == 101 && e.ProductName == "Gaming Laptop"),
+            Arg.Is<ProductCreatedEvent>(e => e.ProductId == 101 && e.ProductName == "Gaming Laptop"),
             Arg.Any<CancellationToken>()
         );
     }

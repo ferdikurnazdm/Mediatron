@@ -1,9 +1,4 @@
-namespace Mediatron.Sample.Features.Products.CreateProduct;
-
-public record CreateProductCommand(string Name, decimal Price)
-    : IRequest<int>;
-
-
+﻿namespace Mediatron.Sample.Application.Features.Products;
 
 public sealed class CreateProductCommandValidator
 {

@@ -1,6 +1,6 @@
 using System;
 
-namespace Mediatron.Sample;
+namespace Mediatron.Sample.Application.Features.Products;
 
 public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand>
 {

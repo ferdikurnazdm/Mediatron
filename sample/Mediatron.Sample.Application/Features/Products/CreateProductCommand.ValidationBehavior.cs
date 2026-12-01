@@ -1,4 +1,4 @@
-﻿namespace Mediatron.Sample.Features.Products.CreateProduct;
+﻿namespace Mediatron.Sample.Application.Features.Products;
 
 public sealed class CreateProductCommandValidationBehavior
     : IPipelineBehavior<CreateProductCommand, int>

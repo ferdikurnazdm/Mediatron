@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace Mediatron.Sample;
+namespace Mediatron.Sample.Application.Behaviors;
 
 public class VoidLoggingBehavior<TRequest> : IPipelineBehavior<TRequest> 
     where TRequest : IRequest

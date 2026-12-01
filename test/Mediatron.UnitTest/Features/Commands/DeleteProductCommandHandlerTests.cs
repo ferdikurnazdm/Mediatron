@@ -1,6 +1,6 @@
-using System;
+using Mediatron.Sample.Application.Features.Products;
 
-namespace Mediatron.UnitTest;
+namespace Mediatron.UnitTest.Features.Commands;
 
 public class DeleteProductCommandHandlerTests
 {
@@ -8,16 +8,16 @@ public class DeleteProductCommandHandlerTests
     public async Task Handle_Should_Delete_Product_Successfully_When_Command_Is_Valid()
     {
         // Arrange 
-        var handler = new Mediatron.Sample.DeleteProductCommandHandler();
-        
-        var command = new Mediatron.Sample.DeleteProductCommand(101);
+        DeleteProductCommandHandler handler = new();
 
-        var cancellationToken = CancellationToken.None;
+        DeleteProductCommand command = new(101);
+
+        CancellationToken cancellationToken = CancellationToken.None;
 
         // Act 
         Func<Task> act = async () => await handler.Handle(command, cancellationToken);
 
         // Assert 
-        await act.Should().NotThrowAsync();
+        _ = await act.Should().NotThrowAsync();
     }
 }

@@ -276,6 +276,14 @@ Then open your browser at `http://localhost:8080`.
 
 ---
 
+## Code Quality
+
+Mediatron uses SonarQube Cloud for continuous code quality,
+security, reliability, maintainability, and test coverage analysis.
+
+View detailed analysis results on the
+[SonarQube Cloud Dashboard](https://sonarcloud.io/project/overview?id=ferdikurnazdm_Mediatron).
+
 ## Contributing
 
 Contributions are welcome! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) and follow the [Code of Conduct](./CODE_OF_CONDUCT.md).

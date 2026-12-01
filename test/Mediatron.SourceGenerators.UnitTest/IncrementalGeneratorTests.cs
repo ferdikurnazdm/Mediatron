@@ -31,12 +31,12 @@ public sealed class IncrementalGeneratorTests
 
         driver = RunGenerator(driver, compilation);
 
-        var firstSource = GetGeneratedSource(driver);
+        string firstSource = GetGeneratedSource(driver);
 
         // Act
         driver = RunGenerator(driver, compilation);
 
-        var secondSource = GetGeneratedSource(driver);
+        string secondSource = GetGeneratedSource(driver);
 
         // Assert
         _ = secondSource.Should().Be(firstSource);
@@ -79,7 +79,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "global::Sample.CreateProductCommand request");
@@ -130,7 +130,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "global::Sample.CreateProductCommand request");
@@ -215,7 +215,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "Task<string> SendAsync(");
@@ -270,7 +270,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "Task<string?> SendAsync(");
@@ -353,7 +353,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "global::Sample.ProductQuery request");
@@ -399,7 +399,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "global::Sample.GetProductQuery request");
@@ -445,7 +445,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "global::Sample.Catalog.ProductQuery request");
@@ -523,7 +523,7 @@ public sealed class IncrementalGeneratorTests
 
         driver = RunGenerator(driver, compilation);
 
-        var firstSource = GetGeneratedSource(driver);
+        string firstSource = GetGeneratedSource(driver);
 
         // Act
         CSharpCompilation updatedCompilation = AddSource(
@@ -533,7 +533,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var secondSource = GetGeneratedSource(driver);
+        string secondSource = GetGeneratedSource(driver);
 
         _ = secondSource.Should().Be(firstSource);
     }
@@ -568,7 +568,7 @@ public sealed class IncrementalGeneratorTests
 
         driver = RunGenerator(driver, compilation);
 
-        var firstSource = GetGeneratedSource(driver);
+        string firstSource = GetGeneratedSource(driver);
 
         // Act
         CSharpCompilation updatedCompilation = ReplaceSource(
@@ -608,7 +608,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var generatedSource = GetGeneratedSource(driver);
+        string generatedSource = GetGeneratedSource(driver);
 
         _ = generatedSource.Should().Contain(
             "Generated_Catalog_002E_Application_MediatorExtensions");
@@ -652,7 +652,7 @@ public sealed class IncrementalGeneratorTests
 
         driver = RunGenerator(driver, compilation);
 
-        var firstSource = GetGeneratedSource(driver);
+        string firstSource = GetGeneratedSource(driver);
 
         // Act
         CSharpCompilation updatedCompilation = ReplaceSource(
@@ -686,7 +686,7 @@ public sealed class IncrementalGeneratorTests
         GeneratorDriver driver = CreateDriver(compilation);
 
         // Act
-        for (var index = 0; index < 5; index++)
+        for (int index = 0; index < 5; index++)
         {
             driver = RunGenerator(driver, compilation);
         }
@@ -832,7 +832,7 @@ public sealed class IncrementalGeneratorTests
         driver = RunGenerator(driver, updatedCompilation);
 
         // Assert
-        var source = GetGeneratedSource(driver);
+        string source = GetGeneratedSource(driver);
 
         _ = source.Should().Contain(
             "Task<global::Sample.ProductDto> SendAsync(");
@@ -841,18 +841,13 @@ public sealed class IncrementalGeneratorTests
             "global::Sample.ProductQuery request");
     }
 
-    private static GeneratorDriver CreateDriver(
-        Compilation compilation)
+    private static CSharpGeneratorDriver CreateDriver(Compilation compilation)
     {
-        var generator = new MediatorGenerator();
+        MediatorGenerator generator = new();
 
         return CSharpGeneratorDriver.Create(
-            generators: new[]
-            {
-                generator.AsSourceGenerator()
-            },
-            parseOptions: (CSharpParseOptions)
-                compilation.SyntaxTrees.First().Options,
+            generators: new[] { generator.AsSourceGenerator() },
+            parseOptions: (CSharpParseOptions)compilation.SyntaxTrees.First().Options,
             driverOptions: new GeneratorDriverOptions(
                 IncrementalGeneratorOutputKind.None,
                 trackIncrementalGeneratorSteps: true));

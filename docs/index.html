@@ -2,53 +2,45 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mediatron - Lightweight Mediator Library for .NET</title>
-<link rel="icon" href="assets/images/logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Mediatron is a lightweight, strongly typed mediator for modern .NET applications.">
+<meta name="theme-color" content="#f8fbff">
+<title>Mediatron — Clarity by design.</title>
+<link rel="icon" href="assets/images/logo1.png">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-
+<div class="shell">
 <header class="nav">
-<div class="brand">
-<img src="assets/images/logo.png">
-<span>Mediatron</span>
-</div>
-<nav>
-<a href="#features">Features</a>
-<a href="https://github.com/ferdikurnazdm/Mediatron/wiki">Docs</a>
-<a href="https://github.com/ferdikurnazdm/Mediatron">GitHub</a>
-</nav>
+<a class="brand" href="./" aria-label="Mediatron home"><img src="assets/images/logo.png" alt=""><span>Mediatron<span class="dot">.</span></span></a>
+<nav aria-label="Main navigation"><a class="docs-link" href="https://github.com/ferdikurnazdm/Mediatron/wiki">Documentation</a><a class="github" href="https://github.com/ferdikurnazdm/Mediatron"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.76-.24.76-.54v-2.09c-3.12.68-3.78-1.32-3.78-1.32-.51-1.29-1.25-1.63-1.25-1.63-1.02-.7.08-.69.08-.69 1.12.08 1.72 1.15 1.72 1.15 1 1.71 2.62 1.22 3.26.93.1-.73.39-1.22.71-1.5-2.49-.29-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.15-3.01-.11-.28-.5-1.42.11-2.97 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.22 2.69.11 2.97.71.78 1.15 1.78 1.15 3.01 0 4.3-2.63 5.25-5.13 5.53.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg> GitHub <span aria-hidden="true">↗</span></a></nav>
 </header>
-
-<section class="hero">
-<img class="hero-logo" src="assets/images/logo.png">
-<h1>Clean message flows<br>for modern .NET applications.</h1>
-<p>A lightweight mediator library for requests, notifications and pipeline behaviors.</p>
-
-<div class="buttons">
-<a class="btn" href="guide/quick-start.html">Get Started</a>
-<a class="btn secondary" href="https://github.com/ferdikurnazdm/Mediatron">GitHub</a>
+<main>
+<section class="hero" aria-labelledby="headline">
+<div class="hero-copy">
+<div class="eyebrow"><span></span> OPEN SOURCE <i></i> BUILT FOR .NET</div>
+<h1 id="headline">Clarity<br>by <em>design.</em></h1>
+<p>A lightweight mediator for modern .NET. Strongly typed, compile-time generated, and built for clean architecture.</p>
+<div class="actions"><a class="button primary" href="https://github.com/ferdikurnazdm/Mediatron/wiki">Explore documentation <span aria-hidden="true">↗</span></a><a class="button secondary" href="https://github.com/ferdikurnazdm/Mediatron">View repository <span aria-hidden="true">↗</span></a></div>
+<div class="micro"><span>MIT licensed</span><span>Async first</span><span>Source generation</span></div>
 </div>
-
-<pre><code>var productId =
-    await mediator.SendAsync&lt;CreateProductCommand, int&gt;(command);
-
-await mediator.SendAsync(
-    new DeleteProductCommand(productId)
-);</code></pre>
+<div class="visual" aria-hidden="true">
+<div class="visual-grid"></div><div class="aura"></div>
+<div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+<div class="visual-top"><span>MEDIATRON / SYSTEM</span><span class="live"><i></i> COMPILE TIME</span></div>
+<div class="rings"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="orbit"><i></i><b></b></div></div>
+<div class="logo-tile"><img src="assets/images/logo.png" alt=""></div>
+<div class="node node-a"><i></i> Request</div><div class="node node-b"><i></i> Handler</div><div class="node node-c"><i></i> Response</div>
+<div class="visual-bottom"><span>PRECISION IN EVERY REQUEST.</span><span>01 — M</span></div>
+</div>
 </section>
-
-<section id="features" class="features">
-<div class="card"><h3>Request / Response</h3><p>Send commands and queries with strongly typed responses.</p></div>
-<div class="card"><h3>Notifications</h3><p>Publish events and execute multiple handlers.</p></div>
-<div class="card"><h3>Pipeline Behaviors</h3><p>Add logging, validation and cross-cutting workflows.</p></div>
-<div class="card"><h3>Async First</h3><p>Built for modern asynchronous .NET applications.</p></div>
+<section class="principles" aria-label="Core principles">
+<article><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></svg></div><div><h2>Strongly typed.</h2><p>Less ceremony, more clarity.</p></div></article>
+<article><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></div><div><h2>Composable.</h2><p>Clean, predictable message flows.</p></div></article>
+<article><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></svg></div><div><h2>Lightweight.</h2><p>No added runtime dispatch reflection.</p></div></article>
 </section>
-
-<footer>
-Mediatron · Lightweight Mediator Library for .NET
-</footer>
-
+</main>
+<footer><span><strong>Mediatron.</strong> <span class="footer-text">Open source for .NET.</span></span><div><a href="https://github.com/ferdikurnazdm/Mediatron/wiki">Wiki ↗</a><a href="https://github.com/ferdikurnazdm/Mediatron">Repository ↗</a></div></footer>
+</div>
 </body>
 </html>

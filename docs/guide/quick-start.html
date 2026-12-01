@@ -1,45 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <title>Mediatron Quick Start</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0; url=https://github.com/ferdikurnazdm/Mediatron/wiki">
+    <link rel="canonical" href="https://github.com/ferdikurnazdm/Mediatron/wiki">
+    <title>Mediatron Documentation</title>
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
-
 <body>
-
-    <section class="hero">
-        <img class="hero-logo" src="../assets/images/logo.png" alt="Mediatron Logo">
-        <h1>Quick Start</h1>
-
-        <pre><code>dotnet add package Mediatron
-
-services.AddMediatron(
-    Assembly.GetExecutingAssembly()
-);
-
-var mediator =
-    serviceProvider.GetRequiredService&lt;IMediator&gt;();
-
-
-int newId =
-    await mediator.SendAsync&lt;CreateProductCommand, int&gt;(
-        command
-    );
-
-
-await mediator.SendAsync(
-    new DeleteProductCommand(newId)
-);</code></pre>
-
-        <h2>Notifications</h2>
-
-        <pre><code>await mediator.PublishAsync(
-    new ProductCreatedNotification(productId)
-);</code></pre>
-
-    </section>
-
+    <main class="hero">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-content">
+            <h1>Documentation</h1>
+            <p class="hero-description">Mediatron documentation is available on GitHub Wiki.</p>
+            <div class="buttons"><a class="btn" href="https://github.com/ferdikurnazdm/Mediatron/wiki">Open Wiki ↗</a></div>
+        </div>
+    </main>
 </body>
-
 </html>

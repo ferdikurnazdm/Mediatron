@@ -1,5 +1,4 @@
-using Mediatron;
-using Mediatron.Sample.Application.Features.Products.Events;
+namespace Mediatron.Sample.Application.Features.Products.Events;
 
 public sealed class NotifyStockSystemHandler
     : INotificationHandler<ProductCreatedEvent>

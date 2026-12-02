@@ -384,7 +384,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -406,7 +406,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -449,7 +449,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED002", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED002", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -471,7 +471,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED002", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED002", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -490,7 +490,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED003", DiagnosticSeverity.Warning);
+        AssertDiagnostic(result, "MED003", DiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -512,7 +512,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED004", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED004", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -534,7 +534,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED004", DiagnosticSeverity.Info);
+        AssertDiagnostic(result, "MED004", DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -553,7 +553,7 @@ public sealed class RequestDiscoveryTests
         RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED006", DiagnosticSeverity.Warning);
+        AssertDiagnostic(result, "MED006", DiagnosticSeverity.Error);
     }
 
     [Fact]

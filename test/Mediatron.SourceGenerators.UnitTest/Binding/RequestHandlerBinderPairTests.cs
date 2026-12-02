@@ -12,7 +12,7 @@ public sealed class RequestHandlerBinderPairTests
     {
         // Arrange
         RequestDescriptor request = CreateRequest();
-        HandlerDescriptor handler = CreateHandler();
+        RequestHandlerDescriptor handler = CreateHandler();
 
         // Act
         RequestHandlerBinderPair pair = new(request, handler);
@@ -43,7 +43,7 @@ public sealed class RequestHandlerBinderPairTests
         RequestDescriptor firstRequest = new("FirstRequest", "Response", "Identity");
         RequestDescriptor secondRequest = new("SecondRequest", "Response", "Identity");
 
-        HandlerDescriptor handler = CreateHandler();
+        RequestHandlerDescriptor handler = CreateHandler();
 
         RequestHandlerBinderPair first = new(firstRequest, handler);
         RequestHandlerBinderPair second = new(secondRequest, handler);
@@ -61,8 +61,8 @@ public sealed class RequestHandlerBinderPairTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        HandlerDescriptor firstHandler = new("Service", "FirstHandler", "Identity");
-        HandlerDescriptor secondHandler = new("Service", "SecondHandler", "Identity");
+        RequestHandlerDescriptor firstHandler = new("Service", "FirstHandler", "Identity");
+        RequestHandlerDescriptor secondHandler = new("Service", "SecondHandler", "Identity");
 
         RequestHandlerBinderPair first = new(request, firstHandler);
         RequestHandlerBinderPair second = new(request, secondHandler);
@@ -165,9 +165,9 @@ public sealed class RequestHandlerBinderPairTests
             "Identity");
     }
 
-    private static HandlerDescriptor CreateHandler()
+    private static RequestHandlerDescriptor CreateHandler()
     {
-        return new HandlerDescriptor(
+        return new RequestHandlerDescriptor(
             "Service",
             "Handler",
             "Identity");

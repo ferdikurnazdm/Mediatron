@@ -7,17 +7,17 @@ namespace Mediatron.SourceGenerators.Utilities;
 /// <summary>
 /// Provides indexed access to request handlers by their canonical service identities.
 /// </summary>
-internal sealed class HandlerLookup : IEquatable<HandlerLookup>
+internal sealed class RequestHandlerLookup : IEquatable<RequestHandlerLookup>
 {
     private readonly ImmutableDictionary<
         string,
-        ImmutableArray<HandlerDescriptor>> _handlers;
+        ImmutableArray<RequestHandlerDescriptor>> _handlers;
 
-    private readonly ImmutableArray<HandlerDescriptor> _orderedHandlers;
+    private readonly ImmutableArray<RequestHandlerDescriptor> _orderedHandlers;
 
     private readonly int _hashCode;
 
-    public HandlerLookup(IEnumerable<HandlerDescriptor> handlers)
+    public RequestHandlerLookup(IEnumerable<RequestHandlerDescriptor> handlers)
     {
         _handlers = handlers
             .GroupBy(handler => handler.ServiceIdentity, StringComparer.Ordinal)
@@ -34,19 +34,19 @@ internal sealed class HandlerLookup : IEquatable<HandlerLookup>
         _hashCode = CalculateHashCode();
     }
 
-    public ImmutableArray<HandlerDescriptor> GetHandlers(string serviceIdentity)
+    public ImmutableArray<RequestHandlerDescriptor> GetHandlers(string serviceIdentity)
     {
         if (_handlers.TryGetValue(
             serviceIdentity,
-            out ImmutableArray<HandlerDescriptor> handlers))
+            out ImmutableArray<RequestHandlerDescriptor> handlers))
         {
             return handlers;
         }
 
-        return ImmutableArray<HandlerDescriptor>.Empty;
+        return ImmutableArray<RequestHandlerDescriptor>.Empty;
     }
 
-    public bool Equals(HandlerLookup? other)
+    public bool Equals(RequestHandlerLookup? other)
     {
         if (ReferenceEquals(this, other))
         {
@@ -61,7 +61,7 @@ internal sealed class HandlerLookup : IEquatable<HandlerLookup>
         return _orderedHandlers.SequenceEqual(other._orderedHandlers);
     }
 
-    public override bool Equals(object? obj) => obj is HandlerLookup other && Equals(other);
+    public override bool Equals(object? obj) => obj is RequestHandlerLookup other && Equals(other);
 
     public override int GetHashCode() => _hashCode;
 
@@ -71,7 +71,7 @@ internal sealed class HandlerLookup : IEquatable<HandlerLookup>
         {
             int hashCode = 17;
 
-            foreach (HandlerDescriptor handler in _orderedHandlers)
+            foreach (RequestHandlerDescriptor handler in _orderedHandlers)
             {
                 hashCode = (hashCode * 397) ^ handler.GetHashCode();
             }
@@ -80,8 +80,8 @@ internal sealed class HandlerLookup : IEquatable<HandlerLookup>
         }
     }
 
-    private static ImmutableArray<HandlerDescriptor> CreateHandlerGroup(
-        IEnumerable<HandlerDescriptor> handlers)
+    private static ImmutableArray<RequestHandlerDescriptor> CreateHandlerGroup(
+        IEnumerable<RequestHandlerDescriptor> handlers)
     {
         return handlers
             .GroupBy(handler => handler.ImplementationType, StringComparer.Ordinal)

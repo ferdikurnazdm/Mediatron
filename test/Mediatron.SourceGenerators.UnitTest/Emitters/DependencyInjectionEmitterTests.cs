@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using FluentAssertions;
 
 using Mediatron.SourceGenerators.Binding;
@@ -119,10 +121,356 @@ public sealed class DependencyInjectionEmitterTests
         string identity = $"Identity:{requestName}";
 
         RequestDescriptor request = new(requestType, "int", identity);
-        HandlerDescriptor handler = new(
+        RequestHandlerDescriptor handler = new(
             $"global::Mediatron.IRequestHandler<{requestType}, int>",
             $"global::Application.{handlerName}", identity);
 
         return new RequestHandlerBinderPair(request, handler);
     }
+
+
+
+
+    [Fact]
+    public void Emit_WhenOnlyNotificationExists_RegistersMediator()
+    {
+        // Arrange
+        NotificationHandlerBinderGroup group = CreateNotificationGroup();
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { group });
+
+        // Assert
+        _ = source.Should().Contain("services.AddScoped<IMediator, Mediator>();");
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationHasNoHandlers_DoesNotRegisterNotificationHandler()
+    {
+        // Arrange
+        NotificationHandlerBinderGroup group = CreateNotificationGroup();
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { group });
+
+        // Assert
+        _ = source.Should().NotContain("INotificationHandler<");
+        _ = source.Should().Contain("services.AddScoped<IMediator, Mediator>();");
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationHasSingleHandler_RegistersHandler()
+    {
+        // Arrange
+        NotificationHandlerDescriptor handler = CreateNotificationHandler();
+
+        NotificationHandlerBinderGroup group = CreateNotificationGroup(handler);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { group });
+
+        // Assert
+        _ = source.Should().Contain(handler.ServiceType);
+        _ = source.Should().Contain(handler.ImplementationType);
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationHasMultipleHandlers_RegistersAllHandlers()
+    {
+        // Arrange
+        NotificationHandlerDescriptor first = CreateNotificationHandler(
+            "global::Application.FirstHandler");
+
+        NotificationHandlerDescriptor second = CreateNotificationHandler(
+            "global::Application.SecondHandler");
+
+        NotificationHandlerBinderGroup group = CreateNotificationGroup(first, second);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { group });
+
+        // Assert
+        _ = source.Should().Contain(first.ImplementationType);
+        _ = source.Should().Contain(second.ImplementationType);
+        _ = source.Should().Contain(first.ServiceType);
+    }
+
+    [Fact]
+    public void Emit_WhenEquivalentNotificationHandlersAreDuplicated_RegistersHandlerOnce()
+    {
+        // Arrange
+        NotificationHandlerDescriptor first = CreateNotificationHandler();
+        NotificationHandlerDescriptor second = CreateNotificationHandler();
+
+        NotificationHandlerBinderGroup group = CreateNotificationGroup(first, second);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { group });
+
+        // Assert
+        _ = source.Should().Contain(first.ImplementationType, Exactly.Once());
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationHandlersAreUnordered_RegistersHandlersDeterministically()
+    {
+        // Arrange
+        NotificationHandlerDescriptor first = CreateNotificationHandler(
+            "global::Application.FirstHandler");
+
+        NotificationHandlerDescriptor second = CreateNotificationHandler(
+            "global::Application.SecondHandler");
+
+        NotificationHandlerBinderGroup firstGroup = CreateNotificationGroup(first, second);
+        NotificationHandlerBinderGroup secondGroup = CreateNotificationGroup(second, first);
+
+        // Act
+        string firstSource = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { firstGroup });
+
+        string secondSource = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { secondGroup });
+
+        // Assert
+        _ = firstSource.Should().Be(secondSource);
+
+        int firstIndex = firstSource.IndexOf(
+            first.ImplementationType,
+            StringComparison.Ordinal);
+
+        int secondIndex = firstSource.IndexOf(
+            second.ImplementationType,
+            StringComparison.Ordinal);
+
+        _ = firstIndex.Should().BeGreaterThanOrEqualTo(0);
+        _ = secondIndex.Should().BeGreaterThan(firstIndex);
+    }
+
+    [Fact]
+    public void Emit_WhenRequestAndNotificationHandlersExist_RegistersBothHandlerTypes()
+    {
+        // Arrange
+        RequestDescriptor request = new(
+            "global::Application.ProductQuery",
+            "int",
+            "RequestIdentity");
+
+        RequestHandlerDescriptor requestHandler = new(
+            "global::Mediatron.IRequestHandler<global::Application.ProductQuery, int>",
+            "global::Application.ProductQueryHandler",
+            "RequestIdentity");
+
+        RequestHandlerBinderPair pair = new(request, requestHandler);
+
+        NotificationHandlerDescriptor notificationHandler = CreateNotificationHandler();
+
+        NotificationHandlerBinderGroup group =
+            CreateNotificationGroup(notificationHandler);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            new[] { pair },
+            new[] { group });
+
+        // Assert
+        _ = source.Should().Contain(requestHandler.ServiceType);
+        _ = source.Should().Contain(requestHandler.ImplementationType);
+
+        _ = source.Should().Contain(notificationHandler.ServiceType);
+        _ = source.Should().Contain(notificationHandler.ImplementationType);
+    }
+
+    [Fact]
+    public void Emit_WhenRequestAndNotificationHandlersExist_RegistersMediatorOnce()
+    {
+        // Arrange
+        RequestDescriptor request = new(
+            "global::Application.ProductCommand",
+            null,
+            "RequestIdentity");
+
+        RequestHandlerDescriptor requestHandler = new(
+            "global::Mediatron.IRequestHandler<global::Application.ProductCommand>",
+            "global::Application.ProductCommandHandler",
+            "RequestIdentity");
+
+        RequestHandlerBinderPair pair = new(request, requestHandler);
+
+        NotificationHandlerBinderGroup group =
+            CreateNotificationGroup(CreateNotificationHandler());
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            new[] { pair },
+            new[] { group });
+
+        // Assert
+        _ = source.Should()
+            .Contain("services.AddScoped<IMediator, Mediator>();", Exactly.Once());
+    }
+
+    [Fact]
+    public void Emit_WhenSameHandlerHandlesDifferentNotifications_RegistersBothContracts()
+    {
+        // Arrange
+        const string implementationType = "global::Application.SharedHandler";
+
+        NotificationDescriptor firstNotification = new(
+            "global::Application.FirstEvent",
+            "FirstIdentity");
+
+        NotificationDescriptor secondNotification = new(
+            "global::Application.SecondEvent",
+            "SecondIdentity");
+
+        NotificationHandlerDescriptor firstHandler = new(
+            "global::Mediatron.INotificationHandler<global::Application.FirstEvent>",
+            implementationType,
+            "FirstIdentity");
+
+        NotificationHandlerDescriptor secondHandler = new(
+            "global::Mediatron.INotificationHandler<global::Application.SecondEvent>",
+            implementationType,
+            "SecondIdentity");
+
+        NotificationHandlerBinderGroup firstGroup = new(
+            firstNotification,
+            ImmutableArray.Create(firstHandler));
+
+        NotificationHandlerBinderGroup secondGroup = new(
+            secondNotification,
+            ImmutableArray.Create(secondHandler));
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { firstGroup, secondGroup });
+
+        // Assert
+        _ = source.Should().Contain(firstHandler.ServiceType);
+        _ = source.Should().Contain(secondHandler.ServiceType);
+        _ = source.Should().Contain(implementationType, Exactly.Twice());
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationGroupsAreUnordered_ReturnsIdenticalSource()
+    {
+        // Arrange
+        NotificationHandlerBinderGroup firstGroup = new(
+            new NotificationDescriptor(
+                "global::Application.FirstEvent",
+                "FirstIdentity"),
+            ImmutableArray.Create(
+                new NotificationHandlerDescriptor(
+                    "global::Mediatron.INotificationHandler<global::Application.FirstEvent>",
+                    "global::Application.FirstHandler",
+                    "FirstIdentity")));
+
+        NotificationHandlerBinderGroup secondGroup = new(
+            new NotificationDescriptor(
+                "global::Application.SecondEvent",
+                "SecondIdentity"),
+            ImmutableArray.Create(
+                new NotificationHandlerDescriptor(
+                    "global::Mediatron.INotificationHandler<global::Application.SecondEvent>",
+                    "global::Application.SecondHandler",
+                    "SecondIdentity")));
+
+        // Act
+        string first = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { firstGroup, secondGroup });
+
+        string second = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { secondGroup, firstGroup });
+
+        // Assert
+        _ = first.Should().Be(second);
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationHandlerIsRegistered_UsesScopedLifetime()
+    {
+        // Arrange
+        NotificationHandlerDescriptor handler = CreateNotificationHandler();
+
+        NotificationHandlerBinderGroup group = CreateNotificationGroup(handler);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            Array.Empty<RequestHandlerBinderPair>(),
+            new[] { group });
+
+        // Assert
+        _ = source.Should().Contain("services.AddScoped<");
+        _ = source.Should().NotContain("services.AddSingleton<");
+        _ = source.Should().NotContain("services.AddTransient<");
+    }
+
+    [Fact]
+    public void Emit_WhenNotificationHandlersAreEmpty_PreservesRequestOnlyOverloadOutput()
+    {
+        // Arrange
+        RequestDescriptor request = new(
+            "global::Application.ProductQuery",
+            "int",
+            "RequestIdentity");
+
+        RequestHandlerDescriptor handler = new(
+            "global::Mediatron.IRequestHandler<global::Application.ProductQuery, int>",
+            "global::Application.ProductQueryHandler",
+            "RequestIdentity");
+
+        RequestHandlerBinderPair[] pairs =
+        {
+        new(request, handler)
+    };
+
+        // Act
+        string first = DependencyInjectionEmitter.Emit(pairs);
+
+        string second = DependencyInjectionEmitter.Emit(
+            pairs,
+            Array.Empty<NotificationHandlerBinderGroup>());
+
+        // Assert
+        _ = first.Should().Be(second);
+    }
+
+    private static NotificationHandlerDescriptor CreateNotificationHandler(
+        string implementationType = "global::Application.ProductCreatedHandler")
+    {
+        return new NotificationHandlerDescriptor(
+            "global::Mediatron.INotificationHandler<global::Application.ProductCreatedEvent>",
+            implementationType,
+            "NotificationIdentity");
+    }
+
+    private static NotificationHandlerBinderGroup CreateNotificationGroup(
+        params NotificationHandlerDescriptor[] handlers)
+    {
+        NotificationDescriptor notification = new(
+            "global::Application.ProductCreatedEvent",
+            "NotificationIdentity");
+
+        return new NotificationHandlerBinderGroup(
+            notification,
+            handlers.ToImmutableArray());
+    }
+
+
+
 }

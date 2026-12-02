@@ -16,6 +16,21 @@ IMediator mediator = serviceProvider.GetRequiredService<IMediator>();
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Console.WriteLine("##### Sample Started #####\n");
 
 
@@ -35,6 +50,14 @@ CancellationTestCommandScenario cancellationTestCommandScenario = new(mediator);
 
 CancellationTestQueryScenario cancellationTestQueryScenario = new(mediator);
 
+SequentialExecutionScenario sequentialExecutionScenario = new(mediator);
+
+CancellationTokenPropagationScenario cancellationTokenPropagationScenario = new(mediator);
+
+ExceptionPropagationScenario exceptionPropagationScenario = new(mediator);
+
+
+
 await createProductScenario.ScenarioWithoutCancellationToken();
 
 await createProductScenario.ScenarioWithCancellationToken(cancellationToken);
@@ -52,6 +75,12 @@ await getProductQueryScenario.ExecuteAsync();
 await cancellationTestCommandScenario.ExecuteAsync();
 
 await cancellationTestQueryScenario.ExecuteAsync();
+
+await sequentialExecutionScenario.ExecuteAsync();
+
+await cancellationTokenPropagationScenario.ExecuteAsync();
+
+await exceptionPropagationScenario.ExecuteAsync();
 
 
 Console.WriteLine("##### Sample Complated #####\n");

@@ -16,10 +16,10 @@ internal static class RequestHandlerBinder
 {
     public static RequestHandlerBinderResult Bind(
         RequestDescriptor request,
-        HandlerLookup handlerLookup,
+        RequestHandlerLookup handlerLookup,
         Location location)
     {
-        ImmutableArray<HandlerDescriptor> matchingHandlers =
+        ImmutableArray<RequestHandlerDescriptor> matchingHandlers =
             handlerLookup.GetHandlers(request.ServiceIdentity);
 
         if (matchingHandlers.Length == 0)
@@ -58,7 +58,7 @@ internal static class RequestHandlerBinder
 
     private static RequestHandlerBinderResult CreateMultipleHandlersFailure(
         RequestDescriptor request,
-        IEnumerable<HandlerDescriptor> handlers,
+        IEnumerable<RequestHandlerDescriptor> handlers,
         Location location)
     {
         string handlerNames = string.Join(

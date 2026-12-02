@@ -7,6 +7,7 @@ using Mediatron.SourceGenerators.UnitTest.Helpers;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 
 namespace Mediatron.SourceGenerators.UnitTest;
 
@@ -83,4 +84,295 @@ public sealed class CrossAssemblyTests
 
         return GeneratedCompilationFactory.Create(ConsumerSource, "GeneratedConsumer").AddReferences(reference);
     }
+
+
+
+
+    [Fact]
+    public void Generate_WhenNotificationIsPublishedFromAnotherAssembly_ProducesCompilableSource()
+    {
+        // Arrange
+        const string applicationSource = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent(int ProductId) : INotification;
+
+        internal sealed class ProductCreatedHandler : INotificationHandler<ProductCreatedEvent>
+        {
+            public Task Handle(
+                ProductCreatedEvent notification,
+                CancellationToken cancellationToken)
+            {
+                return Task.CompletedTask;
+            }
+        }
+        """;
+
+        const string consumerSource = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Application;
+        using Mediatron;
+
+        namespace Consumer;
+
+        public sealed class ProductService
+        {
+            private readonly IMediator _mediator;
+
+            public ProductService(IMediator mediator)
+            {
+                _mediator = mediator;
+            }
+
+            public Task Execute(CancellationToken cancellationToken)
+            {
+                return _mediator.PublishAsync(
+                    new ProductCreatedEvent(1),
+                    cancellationToken);
+            }
+        }
+        """;
+
+        // Act
+        CSharpCompilation compilation = CreateNotificationConsumerCompilation(
+            applicationSource,
+            consumerSource);
+
+        // Assert
+        _ = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationIsNestedAndHandlerIsInternal_SupportsCrossAssemblyPublishing()
+    {
+        // Arrange
+        const string applicationSource = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
+
+        namespace Application;
+
+        public static class ProductEvents
+        {
+            public sealed record Created(int ProductId) : INotification;
+
+            internal sealed class Handler : INotificationHandler<Created>
+            {
+                public Task Handle(
+                    Created notification,
+                    CancellationToken cancellationToken)
+                {
+                    return Task.CompletedTask;
+                }
+            }
+        }
+        """;
+
+        const string consumerSource = """
+        using System.Threading.Tasks;
+        using Application;
+        using Mediatron;
+
+        namespace Consumer;
+
+        public sealed class ProductService
+        {
+            public Task Execute(IMediator mediator)
+            {
+                return mediator.PublishAsync(new ProductEvents.Created(1));
+            }
+        }
+        """;
+
+        // Act
+        CSharpCompilation compilation = CreateNotificationConsumerCompilation(
+            applicationSource,
+            consumerSource);
+
+        // Assert
+        _ = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenConsumerContainsNoLocalNotifications_DoesNotGenerateDuplicateMediator()
+    {
+        // Arrange
+        const string applicationSource = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        const string consumerSource = """
+        using System.Threading.Tasks;
+        using Application;
+        using Mediatron;
+
+        namespace Consumer;
+
+        public sealed class ProductService
+        {
+            public Task Execute(IMediator mediator)
+            {
+                return mediator.PublishAsync(new ProductCreatedEvent());
+            }
+        }
+        """;
+
+        CSharpCompilation compilation = CreateNotificationConsumerCompilation(
+            applicationSource,
+            consumerSource);
+
+        // Act
+        GeneratorDriver driver = GeneratedCompilationFactory
+            .CreateDriver(trackSteps: false)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+
+        GeneratorDriverRunResult result = driver.GetRunResult();
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenConsumerRegistersGeneratedMediator_ProducesCompilableSource()
+    {
+        // Arrange
+        const string applicationSource = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        const string consumerSource = """
+        using System.Threading.Tasks;
+        using Application;
+        using Mediatron;
+        using Microsoft.Extensions.DependencyInjection;
+
+        namespace Consumer;
+
+        public static class Startup
+        {
+            public static async Task Execute()
+            {
+                ServiceCollection services = new();
+
+                services.AddMediatron();
+
+                await using ServiceProvider provider = services.BuildServiceProvider();
+
+                await using AsyncServiceScope scope = provider.CreateAsyncScope();
+
+                IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+                await mediator.PublishAsync(new ProductCreatedEvent());
+            }
+        }
+        """;
+
+        // Act
+        CSharpCompilation compilation = CreateNotificationConsumerCompilation(
+            applicationSource,
+            consumerSource);
+
+        // Assert
+        _ = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenConsumerUsesRequestAndNotification_SupportsBothMethods()
+    {
+        // Arrange
+        string applicationSource = GeneratedTestSources.Application + """
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        const string consumerSource = """
+        using System.Threading.Tasks;
+        using Application;
+        using Mediatron;
+
+        namespace Consumer;
+
+        public sealed class ProductService
+        {
+            public async Task<int> Execute(IMediator mediator)
+            {
+                int result = await mediator.SendAsync(new ProductQuery(1));
+
+                await mediator.PublishAsync(new ProductCreatedEvent());
+
+                return result;
+            }
+        }
+        """;
+
+        // Act
+        CSharpCompilation compilation = CreateNotificationConsumerCompilation(
+            applicationSource,
+            consumerSource);
+
+        // Assert
+        _ = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Should().BeEmpty();
+    }
+
+    private static CSharpCompilation CreateNotificationConsumerCompilation(
+        string applicationSource,
+        string consumerSource)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        Compilation application = GeneratedCompilationFactory.GenerateCompilation(
+            applicationSource);
+
+        using MemoryStream stream = new();
+
+        EmitResult emitResult = application.Emit(
+            stream,
+            cancellationToken: cancellationToken);
+
+        _ = emitResult.Success.Should().BeTrue(
+            string.Join(
+                Environment.NewLine,
+                emitResult.Diagnostics.Select(diagnostic => diagnostic.ToString())));
+
+        MetadataReference applicationReference = MetadataReference.CreateFromImage(
+            stream.ToArray());
+
+        IEnumerable<MetadataReference> references = application.References
+            .Append(applicationReference);
+
+        SyntaxTree syntaxTree = GeneratedCompilationFactory.Parse(consumerSource);
+
+        return CSharpCompilation.Create(
+            "NotificationConsumerAssembly",
+            new[] { syntaxTree },
+            references,
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: NullableContextOptions.Enable));
+    }
+
 }

@@ -4,7 +4,7 @@ using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Models;
 
-public sealed class HandlerDescriptorTests
+public sealed class RequestHandlerDescriptorTests
 {
     [Fact]
     public void Constructor_WhenCalled_InitializesProperties()
@@ -15,7 +15,7 @@ public sealed class HandlerDescriptorTests
         const string serviceIdentity = "CreateProductHandlerIdentity";
 
         // Act
-        HandlerDescriptor descriptor = new(
+        RequestHandlerDescriptor descriptor = new(
             serviceType,
             implementationType,
             serviceIdentity);
@@ -30,8 +30,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenDescriptorsAreIdentical_ReturnsTrue()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "Handler", "Identity");
-        HandlerDescriptor second = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor first = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor second = new("Service", "Handler", "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -44,8 +44,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenServiceTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor first = new("FirstService", "Handler", "Identity");
-        HandlerDescriptor second = new("SecondService", "Handler", "Identity");
+        RequestHandlerDescriptor first = new("FirstService", "Handler", "Identity");
+        RequestHandlerDescriptor second = new("SecondService", "Handler", "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -58,8 +58,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenImplementationTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "FirstHandler", "Identity");
-        HandlerDescriptor second = new("Service", "SecondHandler", "Identity");
+        RequestHandlerDescriptor first = new("Service", "FirstHandler", "Identity");
+        RequestHandlerDescriptor second = new("Service", "SecondHandler", "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -72,8 +72,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenServiceIdentitiesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "Handler", "FirstIdentity");
-        HandlerDescriptor second = new("Service", "Handler", "SecondIdentity");
+        RequestHandlerDescriptor first = new("Service", "Handler", "FirstIdentity");
+        RequestHandlerDescriptor second = new("Service", "Handler", "SecondIdentity");
 
         // Act
         bool result = first.Equals(second);
@@ -86,7 +86,7 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenOtherDescriptorIsNull_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
 
         // Act
         bool result = descriptor.Equals(null);
@@ -99,8 +99,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenComparedWithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        HandlerDescriptor descriptor = new("Service", "Handler", "Identity");
-        object other = new HandlerDescriptor("Service", "Handler", "Identity");
+        RequestHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        object other = new RequestHandlerDescriptor("Service", "Handler", "Identity");
 
         // Act
         bool result = descriptor.Equals(other);
@@ -113,7 +113,7 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenComparedWithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
         object other = new();
 
         // Act
@@ -127,8 +127,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenServiceTypesDifferOnlyByCase_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "Handler", "Identity");
-        HandlerDescriptor second = new("service", "Handler", "Identity");
+        RequestHandlerDescriptor first = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor second = new("service", "Handler", "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -141,8 +141,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenImplementationTypesDifferOnlyByCase_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "Handler", "Identity");
-        HandlerDescriptor second = new("Service", "handler", "Identity");
+        RequestHandlerDescriptor first = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor second = new("Service", "handler", "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -155,8 +155,8 @@ public sealed class HandlerDescriptorTests
     public void Equals_WhenServiceIdentitiesDifferOnlyByCase_ReturnsFalse()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "Handler", "Identity");
-        HandlerDescriptor second = new("Service", "Handler", "identity");
+        RequestHandlerDescriptor first = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor second = new("Service", "Handler", "identity");
 
         // Act
         bool result = first.Equals(second);
@@ -169,8 +169,8 @@ public sealed class HandlerDescriptorTests
     public void GetHashCode_WhenDescriptorsAreEqual_ReturnsSameHashCode()
     {
         // Arrange
-        HandlerDescriptor first = new("Service", "Handler", "Identity");
-        HandlerDescriptor second = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor first = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor second = new("Service", "Handler", "Identity");
 
         // Act
         int firstHashCode = first.GetHashCode();
@@ -184,7 +184,7 @@ public sealed class HandlerDescriptorTests
     public void GetHashCode_WhenCalledMultipleTimes_ReturnsSameHashCode()
     {
         // Arrange
-        HandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        RequestHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
 
         // Act
         int firstHashCode = descriptor.GetHashCode();

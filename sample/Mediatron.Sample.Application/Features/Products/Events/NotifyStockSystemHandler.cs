@@ -1,12 +1,17 @@
-using System;
+using Mediatron;
+using Mediatron.Sample.Application.Features.Products.Events;
 
-namespace Mediatron.Sample.Application.Features.Products.Events;
-
-public class NotifyStockSystemHandler : INotificationHandler<ProductCreatedEvent>
+public sealed class NotifyStockSystemHandler
+    : INotificationHandler<ProductCreatedEvent>
 {
-    public async Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+    public async Task Handle(
+        ProductCreatedEvent notification,
+        CancellationToken cancellationToken)
     {
-        await Task.CompletedTask;
-        Console.WriteLine($"  --> [Stock System] Ürün ID {notification.ProductId} ({notification.ProductName}) için stok kaydı açıldı.");
+        Console.WriteLine("[Stock Handler] Started");
+
+        await Task.Delay(500, cancellationToken);
+
+        Console.WriteLine("[Stock Handler] Completed");
     }
 }

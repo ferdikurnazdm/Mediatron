@@ -40,19 +40,12 @@
 
   <!-- Source Generator Build Reference -->
   <ItemGroup>
-    <ProjectReference
-      Include="..\Mediatron.SourceGenerators\Mediatron.SourceGenerators.csproj"
-      ReferenceOutputAssembly="false"
-      PrivateAssets="all" />
+    <ProjectReference Include="..\Mediatron.SourceGenerators\Mediatron.SourceGenerators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- Source Generator Packaging -->
   <ItemGroup>
-    <None
-      Include="..\Mediatron.SourceGenerators\bin\$(Configuration)\netstandard2.0\Mediatron.SourceGenerators.dll"
-      Pack="true"
-      PackagePath="analyzers/dotnet/cs/"
-      Visible="false" />
+    <None Include="..\Mediatron.SourceGenerators\bin\$(Configuration)\netstandard2.0\Mediatron.SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
 
   <!-- NuGet Package Files -->

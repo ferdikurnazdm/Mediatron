@@ -300,4 +300,423 @@ public sealed class MediatorGeneratorTests
         _ = hints.Distinct(StringComparer.OrdinalIgnoreCase)
             .Should().HaveCount(4);
     }
+
+
+    [Fact]
+    public void Generate_WhenOnlyNotificationExists_EmitsThreeSourceFiles()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        string expectedHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            expectedHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationHasNoHandlers_ProducesCompilableSource()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        // Act
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+
+        // Assert
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        _ = mediator.GetMembers("PublishAsync")
+            .OfType<IMethodSymbol>()
+            .Should().ContainSingle();
+
+        _ = mediator.GetMembers("SendAsync").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationHasMultipleHandlers_RegistersAllHandlers()
+    {
+        // Arrange
+        const string source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+
+        internal sealed class FirstHandler : INotificationHandler<ProductCreatedEvent>
+        {
+            public Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+            {
+                return Task.CompletedTask;
+            }
+        }
+
+        internal sealed class SecondHandler : INotificationHandler<ProductCreatedEvent>
+        {
+            public Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+            {
+                return Task.CompletedTask;
+            }
+        }
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        string registration = GeneratedCompilationFactory.GetSource(
+            result,
+            "ServiceCollectionExtensions.g.cs");
+
+        _ = registration.Should().Contain("global::Application.FirstHandler", Exactly.Once());
+        _ = registration.Should().Contain("global::Application.SecondHandler", Exactly.Once());
+        _ = registration.Should().Contain("INotificationHandler<", Exactly.Twice());
+    }
+
+    [Fact]
+    public void Generate_WhenMultipleNotificationsExist_EmitsSourceForEachNotification()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+
+        public sealed record ProductDeletedEvent : INotification;
+        """;
+
+        string firstHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        string secondHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductDeletedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            firstHint,
+            secondHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationIsInternal_ReportsMED009()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        internal sealed record ProductCreatedEvent : INotification;
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
+
+        _ = diagnostic.Id.Should().Be("MED009");
+        _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        _ = diagnostic.Location.IsInSource.Should().BeTrue();
+
+        _ = source.Substring(
+                diagnostic.Location.SourceSpan.Start,
+                diagnostic.Location.SourceSpan.Length)
+            .Should().Be("ProductCreatedEvent");
+
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationIsGeneric_ReportsMED010()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent<T> : INotification;
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
+
+        _ = diagnostic.Id.Should().Be("MED010");
+        _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        _ = diagnostic.Location.IsInSource.Should().BeTrue();
+
+        _ = source.Substring(
+                diagnostic.Location.SourceSpan.Start,
+                diagnostic.Location.SourceSpan.Length)
+            .Should().Be("ProductCreatedEvent");
+
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenValidAndInvalidNotificationsExist_EmitsOnlyValidNotification()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+
+        internal sealed record ProductDeletedEvent : INotification;
+        """;
+
+        string expectedHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED009");
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            expectedHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+    }
+
+    [Fact]
+    public void Generate_WhenRequestAndNotificationExist_GeneratesBothMediatorMethods()
+    {
+        // Arrange
+        string source = GeneratedTestSources.Application + """
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        // Act
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+
+        // Assert
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        _ = mediator.GetMembers("SendAsync")
+            .OfType<IMethodSymbol>()
+            .Should().ContainSingle();
+
+        _ = mediator.GetMembers("PublishAsync")
+            .OfType<IMethodSymbol>()
+            .Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Generate_WhenRequestIsInvalid_StillGeneratesValidNotification()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record MissingCommand : IRequest;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        string notificationHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED007");
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            notificationHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationIsNested_ProducesCompilableSource()
+    {
+        // Arrange
+        const string source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
+
+        namespace Application;
+
+        public static class ProductEvents
+        {
+            public sealed record Created : INotification;
+
+            internal sealed class Handler : INotificationHandler<Created>
+            {
+                public Task Handle(Created notification, CancellationToken cancellationToken)
+                {
+                    return Task.CompletedTask;
+                }
+            }
+        }
+        """;
+
+        // Act
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+
+        // Assert
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        IMethodSymbol method = mediator.GetMembers("PublishAsync")
+            .OfType<IMethodSymbol>()
+            .Single();
+
+        _ = method.Parameters[0].Type.ToDisplayString()
+            .Should().Be("Application.ProductEvents.Created");
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationNamesDifferOnlyByCase_EmitsDistinctFiles()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductEvent : INotification;
+
+        public sealed record productEvent : INotification;
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        string[] hints = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .ToArray();
+
+        _ = hints.Should().HaveCount(4);
+
+        _ = hints.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Should().HaveCount(4);
+    }
+
+    [Fact]
+    public void Generate_WhenSameTypeImplementsRequestAndNotification_EmitsDistinctFiles()
+    {
+        // Arrange
+        const string source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductEvent : IRequest, INotification;
+
+        internal sealed class ProductHandler :
+            IRequestHandler<ProductEvent>,
+            INotificationHandler<ProductEvent>
+        {
+            public Task Handle(ProductEvent message, CancellationToken cancellationToken)
+            {
+                return Task.CompletedTask;
+            }
+        }
+        """;
+
+        string requestHint = HintNameGenerator.CreateRequestHintName(
+            "global::Application.ProductEvent");
+
+        string notificationHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            requestHint,
+            notificationHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+
+        _ = GeneratedCompilationFactory.GetSource(result, requestHint)
+            .Should().Contain("SendAsync");
+
+        _ = GeneratedCompilationFactory.GetSource(result, notificationHint)
+            .Should().Contain("PublishAsync");
+    }
+
 }

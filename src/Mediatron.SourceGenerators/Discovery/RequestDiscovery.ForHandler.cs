@@ -11,7 +11,7 @@ namespace Mediatron.SourceGenerators.Discovery;
 /// <summary>
 /// Discovers request handler implementations for dependency injection registration.
 /// </summary>
-internal static class HandlerDiscovery
+internal static class RequestHandlerDiscovery
 {
     private const string RequestHandlerMetadataName = "Mediatron.IRequestHandler`1";
 
@@ -25,7 +25,7 @@ internal static class HandlerDiscovery
     public static bool IsCandidate(SyntaxNode node, CancellationToken cancellationToken)
         => node is TypeDeclarationSyntax;
 
-    public static ImmutableArray<HandlerDescriptor> Discover(
+    public static ImmutableArray<RequestHandlerDescriptor> Discover(
         GeneratorSyntaxContext context,
         CancellationToken cancellationToken)
     {
@@ -33,7 +33,7 @@ internal static class HandlerDiscovery
             context.Node,
             cancellationToken) is not INamedTypeSymbol handler)
         {
-            return ImmutableArray<HandlerDescriptor>.Empty;
+            return ImmutableArray<RequestHandlerDescriptor>.Empty;
         }
 
         Compilation compilation = context.SemanticModel.Compilation;
@@ -41,7 +41,7 @@ internal static class HandlerDiscovery
         if (!IsSupportedHandlerType(handler, compilation) ||
             !IsPrimaryDeclaration(handler, context.Node))
         {
-            return ImmutableArray<HandlerDescriptor>.Empty;
+            return ImmutableArray<RequestHandlerDescriptor>.Empty;
         }
 
         return DiscoverHandlerInterfaces(handler, compilation);
@@ -67,7 +67,7 @@ internal static class HandlerDiscovery
                (declaration.SyntaxTree == node.SyntaxTree && declaration.Span == node.Span);
     }
 
-    private static ImmutableArray<HandlerDescriptor> DiscoverHandlerInterfaces(
+    private static ImmutableArray<RequestHandlerDescriptor> DiscoverHandlerInterfaces(
         INamedTypeSymbol handler,
         Compilation compilation)
     {
@@ -77,8 +77,8 @@ internal static class HandlerDiscovery
         INamedTypeSymbol? responseHandlerDefinition =
             compilation.GetTypeByMetadataName(ResponseHandlerMetadataName);
 
-        ImmutableArray<HandlerDescriptor>.Builder handlers =
-            ImmutableArray.CreateBuilder<HandlerDescriptor>();
+        ImmutableArray<RequestHandlerDescriptor>.Builder handlers =
+            ImmutableArray.CreateBuilder<RequestHandlerDescriptor>();
 
         foreach (INamedTypeSymbol handlerInterface in handler.AllInterfaces)
         {
@@ -125,14 +125,14 @@ internal static class HandlerDiscovery
                SymbolEqualityComparer.Default.Equals(interfaceType, interfaceDefinition);
     }
 
-    private static HandlerDescriptor CreateHandlerModel(
+    private static RequestHandlerDescriptor CreateHandlerModel(
         INamedTypeSymbol handler,
         INamedTypeSymbol handlerInterface,
         Compilation compilation)
     {
         string serviceIdentity = TypeIdentity.Create(handlerInterface, compilation);
 
-        return new HandlerDescriptor(
+        return new RequestHandlerDescriptor(
             handlerInterface.ToDisplayString(TypeDisplayFormat),
             handler.ToDisplayString(TypeDisplayFormat),
             serviceIdentity);

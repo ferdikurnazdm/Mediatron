@@ -250,7 +250,7 @@ public sealed class RequestHandlerBinderResultTests
             "Response",
             "Identity");
 
-        HandlerDescriptor handler = new(
+        RequestHandlerDescriptor handler = new(
             "Service",
             implementationType,
             "Identity");

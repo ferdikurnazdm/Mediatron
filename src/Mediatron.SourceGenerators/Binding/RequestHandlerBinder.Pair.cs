@@ -10,11 +10,11 @@ internal sealed class RequestHandlerBinderPair
 {
     public RequestDescriptor Request { get; }
 
-    public HandlerDescriptor Handler { get; }
+    public RequestHandlerDescriptor Handler { get; }
 
     public RequestHandlerBinderPair(
         RequestDescriptor request,
-        HandlerDescriptor handler)
+        RequestHandlerDescriptor handler)
     {
         Request = request;
         Handler = handler;

@@ -3,7 +3,7 @@
 /// <summary>
 /// Represents a discovered request handler and its service contract.
 /// </summary>
-internal sealed class HandlerDescriptor : IEquatable<HandlerDescriptor>
+internal sealed class RequestHandlerDescriptor : IEquatable<RequestHandlerDescriptor>
 {
     public string ServiceType { get; }
 
@@ -11,7 +11,7 @@ internal sealed class HandlerDescriptor : IEquatable<HandlerDescriptor>
 
     public string ServiceIdentity { get; }
 
-    public HandlerDescriptor(
+    public RequestHandlerDescriptor(
         string serviceType,
         string implementationType,
         string serviceIdentity)
@@ -21,7 +21,7 @@ internal sealed class HandlerDescriptor : IEquatable<HandlerDescriptor>
         ServiceIdentity = serviceIdentity;
     }
 
-    public bool Equals(HandlerDescriptor? other)
+    public bool Equals(RequestHandlerDescriptor? other)
     {
         return other is not null &&
                string.Equals(ServiceType, other.ServiceType, StringComparison.Ordinal) &&
@@ -30,7 +30,7 @@ internal sealed class HandlerDescriptor : IEquatable<HandlerDescriptor>
     }
 
     public override bool Equals(object? obj)
-        => obj is HandlerDescriptor other && Equals(other);
+        => obj is RequestHandlerDescriptor other && Equals(other);
 
     public override int GetHashCode()
     {

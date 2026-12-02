@@ -1,12 +1,17 @@
-using System;
 
 namespace Mediatron.Sample.Application.Features.Products.Events;
 
-public class SendEmailToAdminHandler : INotificationHandler<ProductCreatedEvent>
+public sealed class SendEmailToAdminHandler
+    : INotificationHandler<ProductCreatedEvent>
 {
-    public async Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+    public async Task Handle(
+        ProductCreatedEvent notification,
+        CancellationToken cancellationToken)
     {
-        await Task.CompletedTask;
-        Console.WriteLine($"  --> [Email Service] Admin'e bildirim maili gönderildi: '{notification.ProductName}' başarıyla eklendi.");
+        Console.WriteLine("[Email Handler] Started");
+
+        await Task.Delay(100, cancellationToken);
+
+        Console.WriteLine("[Email Handler] Completed");
     }
 }

@@ -20,7 +20,7 @@ public sealed class HandlerDiscoveryTests
         SyntaxNode node = SyntaxFactory.ClassDeclaration("Handler");
 
         // Act
-        bool result = HandlerDiscovery.IsCandidate(node, CancellationToken.None);
+        bool result = RequestHandlerDiscovery.IsCandidate(node, CancellationToken.None);
 
         // Assert
         _ = result.Should().BeTrue();
@@ -35,14 +35,14 @@ public sealed class HandlerDiscoveryTests
             "Handle");
 
         // Act
-        bool result = HandlerDiscovery.IsCandidate(node, CancellationToken.None);
+        bool result = RequestHandlerDiscovery.IsCandidate(node, CancellationToken.None);
 
         // Assert
         _ = result.Should().BeFalse();
     }
 
     [Fact]
-    public void Discover_WhenHandlerHandlesVoidRequest_ReturnsHandlerDescriptor()
+    public void Discover_WhenHandlerHandlesVoidRequest_ReturnsRequestHandlerDescriptor()
     {
         // Arrange
         const string source = """
@@ -64,7 +64,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ServiceType.Should()
@@ -77,7 +77,7 @@ public sealed class HandlerDiscoveryTests
     }
 
     [Fact]
-    public void Discover_WhenHandlerHandlesResponseRequest_ReturnsHandlerDescriptor()
+    public void Discover_WhenHandlerHandlesResponseRequest_ReturnsRequestHandlerDescriptor()
     {
         // Arrange
         const string source = """
@@ -99,7 +99,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ServiceType.Should()
@@ -112,7 +112,7 @@ public sealed class HandlerDiscoveryTests
     }
 
     [Fact]
-    public void Discover_WhenHandlerIsInternal_ReturnsHandlerDescriptor()
+    public void Discover_WhenHandlerIsInternal_ReturnsRequestHandlerDescriptor()
     {
         // Arrange
         const string source = """
@@ -134,7 +134,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ImplementationType.Should()
@@ -144,7 +144,7 @@ public sealed class HandlerDiscoveryTests
     [Theory]
     [InlineData("public")]
     [InlineData("internal")]
-    public void Discover_WhenNestedHandlerIsAccessible_ReturnsHandlerDescriptor(
+    public void Discover_WhenNestedHandlerIsAccessible_ReturnsRequestHandlerDescriptor(
         string accessibility)
     {
         // Arrange
@@ -172,7 +172,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ImplementationType.Should()
@@ -185,7 +185,7 @@ public sealed class HandlerDiscoveryTests
     }
 
     [Fact]
-    public void Discover_WhenNestedHandlerHasInternalContainer_ReturnsHandlerDescriptor()
+    public void Discover_WhenNestedHandlerHasInternalContainer_ReturnsRequestHandlerDescriptor()
     {
         // Arrange
         const string source = """
@@ -210,7 +210,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ImplementationType.Should()
@@ -247,7 +247,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -276,7 +276,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -304,7 +304,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -333,7 +333,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -365,7 +365,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -394,7 +394,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -427,7 +427,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().ContainSingle();
@@ -472,7 +472,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().HaveCount(2);
@@ -486,7 +486,7 @@ public sealed class HandlerDiscoveryTests
     }
 
     [Fact]
-    public void Discover_WhenHandlerInheritsHandlerInterface_ReturnsHandlerDescriptor()
+    public void Discover_WhenHandlerInheritsHandlerInterface_ReturnsRequestHandlerDescriptor()
     {
         // Arrange
         const string source = """
@@ -512,7 +512,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ServiceType.Should()
@@ -520,7 +520,7 @@ public sealed class HandlerDiscoveryTests
     }
 
     [Fact]
-    public void Discover_WhenHandlerInheritsAbstractHandler_ReturnsConcreteHandlerDescriptor()
+    public void Discover_WhenHandlerInheritsAbstractHandler_ReturnsConcreteRequestHandlerDescriptor()
     {
         // Arrange
         const string source = """
@@ -546,7 +546,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ImplementationType.Should()
@@ -581,7 +581,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        HandlerDescriptor handler = DiscoverSingle(source);
+        RequestHandlerDescriptor handler = DiscoverSingle(source);
 
         // Assert
         _ = handler.ServiceType.Should().Be(
@@ -605,7 +605,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -624,7 +624,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -655,7 +655,7 @@ public sealed class HandlerDiscoveryTests
             """;
 
         // Act
-        ImmutableArray<HandlerDescriptor> handlers = Discover(source);
+        ImmutableArray<RequestHandlerDescriptor> handlers = Discover(source);
 
         // Assert
         _ = handlers.Should().BeEmpty();
@@ -694,9 +694,9 @@ public sealed class HandlerDiscoveryTests
             .Be(generator.Requests[0].ServiceIdentity);
     }
 
-    private static HandlerDescriptor DiscoverSingle(string source) => Discover(source).Single();
+    private static RequestHandlerDescriptor DiscoverSingle(string source) => Discover(source).Single();
 
-    private static ImmutableArray<HandlerDescriptor> Discover(string source)
+    private static ImmutableArray<RequestHandlerDescriptor> Discover(string source)
     {
         HandlerDiscoveryTestGenerator generator = RunGenerator(source);
 
@@ -724,16 +724,16 @@ public sealed class HandlerDiscoveryTests
 
     private sealed class HandlerDiscoveryTestGenerator : IIncrementalGenerator
     {
-        public List<HandlerDescriptor> Handlers { get; } = [];
+        public List<RequestHandlerDescriptor> Handlers { get; } = [];
 
         public List<RequestDescriptor> Requests { get; } = [];
 
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
-            IncrementalValuesProvider<ImmutableArray<HandlerDescriptor>> handlers =
+            IncrementalValuesProvider<ImmutableArray<RequestHandlerDescriptor>> handlers =
                 context.SyntaxProvider.CreateSyntaxProvider(
-                    HandlerDiscovery.IsCandidate,
-                    HandlerDiscovery.Discover);
+                    RequestHandlerDiscovery.IsCandidate,
+                    RequestHandlerDiscovery.Discover);
 
             IncrementalValuesProvider<RequestDescriptor?> requests =
                 context.SyntaxProvider.CreateSyntaxProvider(

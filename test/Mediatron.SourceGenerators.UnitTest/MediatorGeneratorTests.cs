@@ -1,412 +1,243 @@
-﻿using System.Collections.Immutable;
 
 using FluentAssertions;
 
 using Mediatron.SourceGenerators.UnitTest.Helpers;
+using Mediatron.SourceGenerators.Utilities;
 
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Mediatron.SourceGenerators.UnitTest;
 
 public sealed class MediatorGeneratorTests
 {
     [Fact]
-    public void Generate_ValidRequest_ProducesExtensionSource()
+    public void Generate_WhenApplicationHasValidRequest_EmitsThreeSourceFiles()
     {
         // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
+        string expectedHintName = HintNameGenerator.CreateRequestHintName(
+            "global::Application.ProductQuery");
 
         // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(
+            GeneratedTestSources.Application);
 
         // Assert
-        _ = result.GeneratedTrees.Should().ContainSingle();
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
 
-        string generatedSource = GetGeneratedSource(result);
-
-        _ = generatedSource.Should().Contain(
-            "global::Sample.CreateProductCommand request");
-
-        _ = generatedSource.Should().Contain(
-            "Task<int> SendAsync(");
-    }
-
-    [Fact]
-    public void Generate_ValidRequest_ProducesExpectedHintName()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
-
-        // Assert
-        GeneratedSourceResult[] generatedSources = result.Results
-            .SelectMany(item => item.GeneratedSources)
-            .ToArray();
-
-        _ = generatedSources.Should().ContainSingle();
-
-        _ = generatedSources[0].HintName.Should()
-            .Be("MediatorExtensions.g.cs");
-    }
-
-    [Fact]
-    public void Generate_NoRequests_ProducesNoSource()
-    {
-        // Arrange
-        const string source = """
-            namespace Sample;
-
-            public sealed class Product
+        _ = result.Results.Single().GeneratedSources
+            .Select(source => source.HintName)
+            .Should().BeEquivalentTo(new[]
             {
-            }
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
-
-        // Assert
-        _ = result.GeneratedTrees.Should().BeEmpty();
+                "Mediator.g.cs",
+                expectedHintName,
+                "ServiceCollectionExtensions.g.cs"
+            });
     }
 
     [Fact]
-    public void Generate_EmptyCompilation_ProducesNoSource()
+    public void Generate_WhenApplicationHasNoRequests_EmitsNoSourceFiles()
     {
         // Arrange
-        const string source = "";
+        const string source = "public sealed class Product { }";
 
         // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
 
         // Assert
-        _ = result.GeneratedTrees.Should().BeEmpty();
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+        _ = result.Diagnostics.Should().BeEmpty();
     }
 
     [Fact]
-    public void Generate_VoidRequest_ProducesNoSource()
+    public void Generate_WhenRequestHasNoHandler_ReportsMED007AtRequestIdentifier()
     {
         // Arrange
-        const string source = """
-            using Mediatron;
-
-            public sealed record DeleteProductCommand
-                : IRequest;
-            """;
+        const string source = "using Mediatron; public sealed record MissingCommand : IRequest;";
 
         // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
 
         // Assert
-        _ = result.GeneratedTrees.Should().BeEmpty();
+        Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
+
+        _ = diagnostic.Id.Should().Be("MED007");
+        _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        _ = diagnostic.Location.IsInSource.Should().BeTrue();
+
+        _ = source.Substring(
+                diagnostic.Location.SourceSpan.Start,
+                diagnostic.Location.SourceSpan.Length)
+            .Should().Be("MissingCommand");
+
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
     }
 
     [Fact]
-    public void Generate_Notification_ProducesNoSource()
+    public void Generate_WhenRequestHasMultipleHandlers_ReportsMED008AndOmitsInvalidRequest()
     {
         // Arrange
-        const string source = """
-            using Mediatron;
-
-            public sealed record ProductCreatedEvent
-                : INotification;
-            """;
+        string source = GeneratedTestSources.Application +
+                        GeneratedTestSources.DuplicateHandler;
 
         // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
 
         // Assert
-        _ = result.GeneratedTrees.Should().BeEmpty();
+        Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
+
+        _ = diagnostic.Id.Should().Be("MED008");
+        _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        _ = diagnostic.Location.IsInSource.Should().BeTrue();
+
+        _ = diagnostic.GetMessage().Should().Contain("Application.ProductHandler");
+        _ = diagnostic.GetMessage().Should().Contain("Application.DuplicateHandler");
+
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
     }
 
     [Fact]
-    public void Generate_InternalRequest_ProducesNoSource()
+    public void Generate_WhenOneRequestIsInvalid_StillEmitsValidRequest()
     {
         // Arrange
-        const string source = """
-            using Mediatron;
+        string source = GeneratedTestSources.Application +
+                        GeneratedTestSources.DuplicateHandler +
+                        GeneratedTestSources.VoidRequest;
 
-            internal sealed record ProductQuery
-                : IRequest<int>;
-            """;
+        string expectedHintName = HintNameGenerator.CreateRequestHintName(
+            "global::Application.DeleteCommand");
 
         // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
 
         // Assert
-        _ = result.GeneratedTrees.Should().BeEmpty();
-    }
+        _ = result.Results.Single().Exception.Should().BeNull();
 
-    [Fact]
-    public void Generate_MultipleRequests_ProducesAllExtensions()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
+        _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED008");
 
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-
-            public sealed record GetProductQuery
-                : IRequest<string>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
-
-        // Assert
-        _ = result.GeneratedTrees.Should().ContainSingle();
-
-        MethodDeclarationSyntax[] methods = GetGeneratedMethods(result);
-
-        _ = methods.Should().HaveCount(3);
-
-        string generatedSource = GetGeneratedSource(result);
-
-        _ = generatedSource.Should().Contain(
-            "global::Sample.CreateProductCommand request");
-
-        _ = generatedSource.Should().Contain(
-            "global::Sample.UpdateProductCommand request");
-
-        _ = generatedSource.Should().Contain(
-            "global::Sample.GetProductQuery request");
-    }
-
-    [Fact]
-    public void Generate_MixedRequestTypes_ProducesOnlyResponseExtensions()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record DeleteProductCommand
-                : IRequest;
-
-            public sealed record ProductCreatedEvent
-                : INotification;
-
-            internal sealed record InternalQuery
-                : IRequest<string>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
-
-        // Assert
-        MethodDeclarationSyntax[] methods = GetGeneratedMethods(result);
-
-        _ = methods.Should().ContainSingle();
-
-        string generatedSource = GetGeneratedSource(result);
-
-        _ = generatedSource.Should().Contain(
-            "CreateProductCommand request");
-
-        _ = generatedSource.Should().NotContain(
-            "DeleteProductCommand request");
-
-        _ = generatedSource.Should().NotContain(
-            "ProductCreatedEvent request");
-
-        _ = generatedSource.Should().NotContain(
-            "InternalQuery request");
-    }
-
-    [Fact]
-    public void Generate_PartialRequest_ProducesSingleExtension()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed partial class ProductQuery
-                : IRequest<int>
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
             {
-            }
+                "Mediator.g.cs",
+                expectedHintName,
+                "ServiceCollectionExtensions.g.cs"
+            });
 
-            public sealed partial class ProductQuery
-            {
-            }
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, Compilation? compilation) = RunGenerator(source);
-
-        // Assert
-        _ = GetGeneratedMethods(result).Should().ContainSingle();
-
-        AssertCompilationHasNoErrors(compilation);
+        _ = GeneratedCompilationFactory
+            .GetSource(result, "ServiceCollectionExtensions.g.cs")
+            .Should().NotContain("ProductHandler");
     }
 
     [Fact]
-    public void Generate_RequestsWithSameNameInDifferentNamespaces_ProducesDistinctExtensions()
+    public void Generate_WhenVoidAndResponseRequestsAreValid_ProducesCompilableSource()
     {
         // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Products
-            {
-                public sealed record GetQuery : IRequest<int>;
-            }
-
-            namespace Customers
-            {
-                public sealed record GetQuery : IRequest<string>;
-            }
-            """;
+        string source = GeneratedTestSources.Application +
+                        GeneratedTestSources.VoidRequest;
 
         // Act
-        (GeneratorDriverRunResult? result, Compilation? compilation) = RunGenerator(source);
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
 
         // Assert
-        _ = GetGeneratedMethods(result).Should().HaveCount(2);
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
 
-        string generatedSource = GetGeneratedSource(result);
-
-        _ = generatedSource.Should().Contain(
-            "global::Products.GetQuery request");
-
-        _ = generatedSource.Should().Contain(
-            "global::Customers.GetQuery request");
-
-        AssertCompilationHasNoErrors(compilation);
+        _ = mediator.GetMembers("SendAsync")
+            .OfType<IMethodSymbol>()
+            .Should().HaveCount(2);
     }
 
     [Fact]
-    public void Generate_ValidRequest_ProducesPublicExtensionClass()
+    public void Generate_WhenNestedRequestHasNullableGenericResponse_ProducesCompilableSource()
     {
         // Arrange
         const string source = """
-            using Mediatron;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(
-            source,
-            "Sample.Application");
-
-        // Assert
-        string generatedSource = GetGeneratedSource(result);
-
-        _ = generatedSource.Should().Contain(
-            "public static class Generated_Sample_002E_Application_MediatorExtensions");
-
-        _ = generatedSource.Should().Contain(
-            "public static global::System.Threading.Tasks.Task<int> SendAsync(");
-    }
-
-    [Theory]
-    [InlineData(
-        "Products.Application",
-        "Generated_Products_002E_Application_MediatorExtensions")]
-    [InlineData(
-        "Orders.Application",
-        "Generated_Orders_002E_Application_MediatorExtensions")]
-    [InlineData(
-        "Customers-Application",
-        "Generated_Customers_002D_Application_MediatorExtensions")]
-    public void Generate_DifferentAssemblyNames_ProducesExpectedClassName(
-        string assemblyName,
-        string expectedClassName)
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source, assemblyName);
-
-        // Assert
-        _ = GetGeneratedSource(result).Should()
-            .Contain($"public static class {expectedClassName}");
-    }
-
-    [Fact]
-    public void Generate_ValidRequest_ProducesCompilableSource()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult _, Compilation? compilation) = RunGenerator(source);
-
-        // Assert
-        AssertCompilationHasNoErrors(compilation);
-    }
-
-    [Fact]
-    public void Generate_ResponseRequestWithoutGenericArguments_CompilesSuccessfully()
-    {
-        // Arrange
-        const string source = """
+            using System.Collections.Generic;
+            using System.Threading;
             using System.Threading.Tasks;
             using Mediatron;
 
-            namespace Sample;
+            namespace Application;
 
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed class ProductService
+            public static class GetProduct
             {
-                public async Task<int> CreateAsync(
-                    IMediator mediator)
-                {
-                    var command = new CreateProductCommand();
+                public sealed record Query : IRequest<List<string?>>;
 
-                    return await mediator.SendAsync(command);
+                internal sealed class Handler : IRequestHandler<Query, List<string?>>
+                {
+                    public Task<List<string?>> Handle(
+                        Query request,
+                        CancellationToken cancellationToken)
+                    {
+                        return Task.FromResult(new List<string?> { null });
+                    }
                 }
             }
             """;
 
         // Act
-        (GeneratorDriverRunResult _, Compilation? compilation) = RunGenerator(source);
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
 
         // Assert
-        AssertCompilationHasNoErrors(compilation);
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        IMethodSymbol method = mediator.GetMembers("SendAsync")
+            .OfType<IMethodSymbol>()
+            .Single();
+
+        INamedTypeSymbol task = (INamedTypeSymbol)method.ReturnType;
+        INamedTypeSymbol list = (INamedTypeSymbol)task.TypeArguments[0];
+
+        _ = list.TypeArguments[0].NullableAnnotation.Should().Be(NullableAnnotation.Annotated);
     }
 
     [Fact]
-    public void Generate_ResponseRequestWithCancellationToken_CompilesSuccessfully()
+    public void Generate_WhenRequestNamesMatchAcrossNamespaces_EmitsDistinctFiles()
+    {
+        // Arrange
+        string secondSource = GeneratedTestSources.Application
+            .Replace("namespace Application;", "namespace Other;");
+
+        string source = GeneratedTestSources.Application
+                .Replace("namespace Application;", "namespace Application {") +
+            "\n}\n" +
+            secondSource
+[secondSource.IndexOf("namespace Other;", StringComparison.Ordinal)..]
+                .Replace("namespace Other;", "namespace Other {") +
+            "\n}";
+
+        string firstHintName = HintNameGenerator.CreateRequestHintName(
+            "global::Application.ProductQuery");
+
+        string secondHintName = HintNameGenerator.CreateRequestHintName(
+            "global::Other.ProductQuery");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        string[] hints = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .ToArray();
+
+        _ = hints.Should().BeEquivalentTo(new[]
+        {
+            "Mediator.g.cs",
+            firstHintName,
+            secondHintName,
+            "ServiceCollectionExtensions.g.cs"
+        });
+
+        _ = hints.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Should().HaveCount(4);
+    }
+
+    [Fact]
+    public void Generate_WhenRequestNamesDifferOnlyByCase_EmitsDistinctFiles()
     {
         // Arrange
         const string source = """
@@ -414,365 +245,478 @@ public sealed class MediatorGeneratorTests
             using System.Threading.Tasks;
             using Mediatron;
 
-            namespace Sample;
+            namespace Application;
 
-            public sealed record CreateProductCommand
-                : IRequest<int>;
+            public sealed record Query : IRequest<int>;
 
-            public sealed class ProductService
+            public sealed record query : IRequest<int>;
+
+            internal sealed class FirstHandler : IRequestHandler<Query, int>
             {
-                public async Task<int> CreateAsync(
-                    IMediator mediator,
+                public Task<int> Handle(
+                    Query request,
                     CancellationToken cancellationToken)
                 {
-                    var command = new CreateProductCommand();
+                    return Task.FromResult(1);
+                }
+            }
 
-                    return await mediator.SendAsync(
-                        command,
-                        cancellationToken);
+            internal sealed class SecondHandler : IRequestHandler<query, int>
+            {
+                public Task<int> Handle(
+                    query request,
+                    CancellationToken cancellationToken)
+                {
+                    return Task.FromResult(2);
                 }
             }
             """;
 
+        string firstHintName = HintNameGenerator.CreateRequestHintName(
+            "global::Application.Query");
+
+        string secondHintName = HintNameGenerator.CreateRequestHintName(
+            "global::Application.query");
+
         // Act
-        (GeneratorDriverRunResult _, Compilation? compilation) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
 
         // Assert
-        AssertCompilationHasNoErrors(compilation);
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        string[] hints = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .ToArray();
+
+        _ = hints.Should().BeEquivalentTo(new[]
+        {
+            "Mediator.g.cs",
+            firstHintName,
+            secondHintName,
+            "ServiceCollectionExtensions.g.cs"
+        });
+
+        _ = hints.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Should().HaveCount(4);
+    }
+
+
+    [Fact]
+    public void Generate_WhenOnlyNotificationExists_EmitsThreeSourceFiles()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        string expectedHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            expectedHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
     }
 
     [Fact]
-    public void Generate_ResponseRequest_ResolvesExpectedResponseType()
+    public void Generate_WhenNotificationHasNoHandlers_ProducesCompilableSource()
     {
         // Arrange
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
         const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        // Act
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+
+        // Assert
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        _ = mediator.GetMembers("PublishAsync")
+            .OfType<IMethodSymbol>()
+            .Should().ContainSingle();
+
+        _ = mediator.GetMembers("SendAsync").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationHasMultipleHandlers_RegistersAllHandlers()
+    {
+        // Arrange
+        const string source = """
+        using System.Threading;
         using System.Threading.Tasks;
         using Mediatron;
 
-        namespace Sample;
+        namespace Application;
 
-        public sealed record CreateProductCommand
-            : IRequest<int>;
+        public sealed record ProductCreatedEvent : INotification;
 
-        public sealed class ProductService
+        internal sealed class FirstHandler : INotificationHandler<ProductCreatedEvent>
         {
-            public async Task ExecuteAsync(
-                IMediator mediator)
+            public Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
             {
-                var command = new CreateProductCommand();
+                return Task.CompletedTask;
+            }
+        }
 
-                var result = await mediator.SendAsync(command);
+        internal sealed class SecondHandler : INotificationHandler<ProductCreatedEvent>
+        {
+            public Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
+            {
+                return Task.CompletedTask;
             }
         }
         """;
 
         // Act
-        (_, Compilation? compilation) = RunGenerator(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
 
         // Assert
-        AssertCompilationHasNoErrors(compilation);
-
-        SyntaxTree syntaxTree = compilation.SyntaxTrees.First();
-
-        SyntaxNode root = syntaxTree.GetRoot(cancellationToken);
-
-        InvocationExpressionSyntax invocation = root
-            .DescendantNodes()
-            .OfType<InvocationExpressionSyntax>()
-            .Single();
-
-        SemanticModel semanticModel = compilation.GetSemanticModel(syntaxTree);
-
-        var method = semanticModel
-            .GetSymbolInfo(invocation, cancellationToken)
-            .Symbol as IMethodSymbol;
-
-        _ = method.Should().NotBeNull();
-
-        _ = method!.ReducedFrom.Should().NotBeNull();
-
-        _ = method.ReturnType.ToDisplayString().Should()
-            .Be("System.Threading.Tasks.Task<int>");
-
-        AwaitExpressionSyntax awaitExpression = root
-            .DescendantNodes()
-            .OfType<AwaitExpressionSyntax>()
-            .Single();
-
-        ITypeSymbol? responseType = semanticModel
-            .GetTypeInfo(awaitExpression, cancellationToken)
-            .Type;
-
-        _ = responseType.Should().NotBeNull();
-
-        _ = responseType!.SpecialType.Should()
-            .Be(SpecialType.System_Int32);
-    }
-
-    [Fact]
-    public void Generate_GeneratedExtensionAndCoreApi_CoexistSuccessfully()
-    {
-        // Arrange
-        const string source = """
-            using System.Threading.Tasks;
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record DeleteProductCommand
-                : IRequest;
-
-            public sealed record ProductCreatedEvent
-                : INotification;
-
-            public sealed class ProductService
-            {
-                public async Task ExecuteAsync(
-                    IMediator mediator)
-                {
-                    var create = new CreateProductCommand();
-
-                    int first = await mediator.SendAsync<
-                        CreateProductCommand, int>(create);
-
-                    int second = await mediator.SendAsync(create);
-
-                    await mediator.SendAsync(
-                        new DeleteProductCommand());
-
-                    await mediator.PublishAsync(
-                        new ProductCreatedEvent());
-                }
-            }
-            """;
-
-        // Act
-        (GeneratorDriverRunResult _, Compilation? compilation) = RunGenerator(source);
-
-        // Assert
-        AssertCompilationHasNoErrors(compilation);
-    }
-
-    [Fact]
-    public void Generate_NullableResponse_PreservesNullableAnnotation()
-    {
-        // Arrange
-        const string source = """
-            #nullable enable
-
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record GetProductQuery
-                : IRequest<string?>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, Compilation? compilation) = RunGenerator(source);
-
-        // Assert
-        _ = GetGeneratedSource(result).Should()
-            .Contain("Task<string?> SendAsync(");
-
-        AssertCompilationHasNoErrors(compilation);
-    }
-
-    [Fact]
-    public void Generate_ComplexGenericResponse_ProducesCompilableSource()
-    {
-        // Arrange
-        const string source = """
-            using System.Collections.Generic;
-            using System.Threading.Tasks;
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductDto(int Id);
-
-            public sealed record Result<T>(T Value);
-
-            public sealed record GetProductsQuery
-                : IRequest<Result<List<ProductDto>>>;
-
-            public sealed class ProductService
-            {
-                public Task<Result<List<ProductDto>>> GetAsync(
-                    IMediator mediator)
-                {
-                    return mediator.SendAsync(
-                        new GetProductsQuery());
-                }
-            }
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, Compilation? compilation) = RunGenerator(source);
-
-        // Assert
-        _ = GetGeneratedSource(result).Should().Contain(
-            "global::Sample.Result<global::System.Collections.Generic.List<global::Sample.ProductDto>>");
-
-        AssertCompilationHasNoErrors(compilation);
-    }
-
-    [Fact]
-    public void Generate_SameCompilation_ProducesDeterministicSource()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? firstResult, _) = RunGenerator(source);
-        (GeneratorDriverRunResult? secondResult, _) = RunGenerator(source);
-
-        // Assert
-        _ = GetGeneratedSource(firstResult).Should()
-            .Be(GetGeneratedSource(secondResult));
-    }
-
-    [Fact]
-    public void Generate_RequestsInDifferentOrder_ProducesIdenticalSource()
-    {
-        // Arrange
-        const string firstSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-            """;
-
-        const string secondSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? firstResult, _) = RunGenerator(firstSource);
-        (GeneratorDriverRunResult? secondResult, _) = RunGenerator(secondSource);
-
-        // Assert
-        _ = GetGeneratedSource(firstResult).Should()
-            .Be(GetGeneratedSource(secondResult));
-    }
-
-    [Fact]
-    public void Generate_RequestWithUnresolvedResponse_ProducesNoSource()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            public sealed record ProductQuery
-                : IRequest<MissingDto>;
-            """;
-
-        // Act
-        (GeneratorDriverRunResult? result, _) = RunGenerator(source);
-
-        // Assert
-        _ = result.GeneratedTrees.Should().BeEmpty();
-    }
-
-    private static (
-        GeneratorDriverRunResult Result,
-        Compilation Compilation)
-        RunGenerator(
-            string source,
-            string assemblyName = "Mediatron.TestAssembly")
-    {
-        CSharpCompilation compilation = CompilationHelper.CreateCompilation(
-            source,
-            assemblyName);
-
-        var generator = new MediatorGenerator();
-
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            generators: new[]
-            {
-                generator.AsSourceGenerator()
-            },
-            parseOptions: (CSharpParseOptions)
-                compilation.SyntaxTrees.Single().Options);
-
-        driver = driver.RunGeneratorsAndUpdateCompilation(
-            compilation,
-            out Compilation? outputCompilation,
-            out ImmutableArray<Diagnostic> diagnostics);
-
-        _ = diagnostics.Should().BeEmpty();
-
-        GeneratorDriverRunResult result = driver.GetRunResult();
-
+        _ = result.Results.Single().Exception.Should().BeNull();
         _ = result.Diagnostics.Should().BeEmpty();
 
-        _ = result.Results.Should().ContainSingle();
+        string registration = GeneratedCompilationFactory.GetSource(
+            result,
+            "ServiceCollectionExtensions.g.cs");
 
-        _ = result.Results[0].Exception.Should().BeNull();
-
-        return (result, outputCompilation);
+        _ = registration.Should().Contain("global::Application.FirstHandler", Exactly.Once());
+        _ = registration.Should().Contain("global::Application.SecondHandler", Exactly.Once());
+        _ = registration.Should().Contain("INotificationHandler<", Exactly.Twice());
     }
 
-    private static string GetGeneratedSource(
-        GeneratorDriverRunResult result)
+    [Fact]
+    public void Generate_WhenMultipleNotificationsExist_EmitsSourceForEachNotification()
     {
-        return result.GeneratedTrees
-            .Single()
-            .GetText()
-            .ToString();
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+
+        public sealed record ProductDeletedEvent : INotification;
+        """;
+
+        string firstHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        string secondHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductDeletedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            firstHint,
+            secondHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
     }
 
-    private static MethodDeclarationSyntax[] GetGeneratedMethods(
-        GeneratorDriverRunResult result)
+    [Fact]
+    public void Generate_WhenNotificationIsInternal_ReportsMED009()
     {
-        return result.GeneratedTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>())
-            .Where(method =>
-                method.Identifier.ValueText == "SendAsync")
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        internal sealed record ProductCreatedEvent : INotification;
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
+
+        _ = diagnostic.Id.Should().Be("MED009");
+        _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        _ = diagnostic.Location.IsInSource.Should().BeTrue();
+
+        _ = source.Substring(
+                diagnostic.Location.SourceSpan.Start,
+                diagnostic.Location.SourceSpan.Length)
+            .Should().Be("ProductCreatedEvent");
+
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationIsGeneric_ReportsMED010()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent<T> : INotification;
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
+
+        _ = diagnostic.Id.Should().Be("MED010");
+        _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        _ = diagnostic.Location.IsInSource.Should().BeTrue();
+
+        _ = source.Substring(
+                diagnostic.Location.SourceSpan.Start,
+                diagnostic.Location.SourceSpan.Length)
+            .Should().Be("ProductCreatedEvent");
+
+        _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenValidAndInvalidNotificationsExist_EmitsOnlyValidNotification()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductCreatedEvent : INotification;
+
+        internal sealed record ProductDeletedEvent : INotification;
+        """;
+
+        string expectedHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED009");
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            expectedHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+    }
+
+    [Fact]
+    public void Generate_WhenRequestAndNotificationExist_GeneratesBothMediatorMethods()
+    {
+        // Arrange
+        string source = GeneratedTestSources.Application + """
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        // Act
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+
+        // Assert
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        _ = mediator.GetMembers("SendAsync")
+            .OfType<IMethodSymbol>()
+            .Should().ContainSingle();
+
+        _ = mediator.GetMembers("PublishAsync")
+            .OfType<IMethodSymbol>()
+            .Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Generate_WhenRequestIsInvalid_StillGeneratesValidNotification()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record MissingCommand : IRequest;
+
+        public sealed record ProductCreatedEvent : INotification;
+        """;
+
+        string notificationHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductCreatedEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED007");
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            notificationHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationIsNested_ProducesCompilableSource()
+    {
+        // Arrange
+        const string source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
+
+        namespace Application;
+
+        public static class ProductEvents
+        {
+            public sealed record Created : INotification;
+
+            internal sealed class Handler : INotificationHandler<Created>
+            {
+                public Task Handle(Created notification, CancellationToken cancellationToken)
+                {
+                    return Task.CompletedTask;
+                }
+            }
+        }
+        """;
+
+        // Act
+        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+
+        // Assert
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+
+        IMethodSymbol method = mediator.GetMembers("PublishAsync")
+            .OfType<IMethodSymbol>()
+            .Single();
+
+        _ = method.Parameters[0].Type.ToDisplayString()
+            .Should().Be("Application.ProductEvents.Created");
+    }
+
+    [Fact]
+    public void Generate_WhenNotificationNamesDifferOnlyByCase_EmitsDistinctFiles()
+    {
+        // Arrange
+        const string source = """
+        using Mediatron;
+
+        namespace Application;
+
+        public sealed record ProductEvent : INotification;
+
+        public sealed record productEvent : INotification;
+        """;
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        string[] hints = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
             .ToArray();
+
+        _ = hints.Should().HaveCount(4);
+
+        _ = hints.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Should().HaveCount(4);
     }
 
-    private static void AssertCompilationHasNoErrors(
-        Compilation compilation)
+    [Fact]
+    public void Generate_WhenSameTypeImplementsRequestAndNotification_EmitsDistinctFiles()
     {
-        Diagnostic[] errors = compilation.GetDiagnostics()
-            .Where(diagnostic =>
-                diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        // Arrange
+        const string source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Mediatron;
 
-        _ = errors.Should().BeEmpty(
-            string.Join(
-                Environment.NewLine,
-                errors.Select(error => error.ToString())));
+        namespace Application;
+
+        public sealed record ProductEvent : IRequest, INotification;
+
+        internal sealed class ProductHandler :
+            IRequestHandler<ProductEvent>,
+            INotificationHandler<ProductEvent>
+        {
+            public Task Handle(ProductEvent message, CancellationToken cancellationToken)
+            {
+                return Task.CompletedTask;
+            }
+        }
+        """;
+
+        string requestHint = HintNameGenerator.CreateRequestHintName(
+            "global::Application.ProductEvent");
+
+        string notificationHint = HintNameGenerator.CreateNotificationHintName(
+            "global::Application.ProductEvent");
+
+        // Act
+        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+
+        // Assert
+        _ = result.Results.Single().Exception.Should().BeNull();
+        _ = result.Diagnostics.Should().BeEmpty();
+
+        _ = result.Results.Single().GeneratedSources
+            .Select(item => item.HintName)
+            .Should().BeEquivalentTo(new[]
+            {
+            "Mediator.g.cs",
+            requestHint,
+            notificationHint,
+            "ServiceCollectionExtensions.g.cs"
+            });
+
+        _ = GeneratedCompilationFactory.GetSource(result, requestHint)
+            .Should().Contain("SendAsync");
+
+        _ = GeneratedCompilationFactory.GetSource(result, notificationHint)
+            .Should().Contain("PublishAsync");
     }
+
 }

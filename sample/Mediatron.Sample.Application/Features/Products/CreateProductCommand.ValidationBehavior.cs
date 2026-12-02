@@ -1,21 +1,26 @@
-﻿namespace Mediatron.Sample.Application.Features.Products;
+﻿
+namespace Mediatron.Sample.Application.Features.Products;
 
+/// <summary>
+/// Validates product creation requests before handler execution.
+/// </summary>
 public sealed class CreateProductCommandValidationBehavior
     : IPipelineBehavior<CreateProductCommand, int>
 {
-    public async Task<int> Handle(
+    /// <inheritdoc />
+    public Task<int> Handle(
         CreateProductCommand request,
         RequestHandlerDelegate<int> next,
         CancellationToken cancellationToken)
     {
-        if (request is CreateProductCommand command)
-        {
-            CreateProductCommandValidator validator =
-                new(command);
+        Console.WriteLine("[ValidationBehavior] Validating CreateProductCommand.");
 
-            validator.Validate();
-        }
+        CreateProductCommandValidator validator = new(request);
 
-        return await next();
+        validator.Validate();
+
+        Console.WriteLine("[ValidationBehavior] Validation completed.");
+
+        return next();
     }
 }

@@ -19,7 +19,6 @@
   <Folder Name="/src/">
     <Project Path="src/Mediatron.SourceGenerators/Mediatron.SourceGenerators.csproj" />
     <Project Path="src/Mediatron/Mediatron.csproj" />
-    <Project Path="src/Snippets/Snippets.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/Mediatron.SourceGenerators.UnitTest/Mediatron.SourceGenerators.UnitTest.csproj" Id="95912fca-2474-4982-9f29-a9824b283363" />

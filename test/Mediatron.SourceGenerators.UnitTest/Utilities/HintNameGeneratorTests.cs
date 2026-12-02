@@ -9,22 +9,22 @@ public sealed class HintNameGeneratorTests
     [Theory]
     [InlineData(
         "CreateProductCommand",
-        "Mediator.CreateProductCommand.g.cs")]
+        "Mediator.Request.CreateProductCommand.g.cs")]
     [InlineData(
         "global::CreateProductCommand",
-        "Mediator.CreateProductCommand.g.cs")]
+        "Mediator.Request.CreateProductCommand.g.cs")]
     [InlineData(
         "global::Application.CreateProductCommand",
-        "Mediator.Application.CreateProductCommand.g.cs")]
+        "Mediator.Request.CreateProductCommand.g.cs")]
     [InlineData(
         "Application.DeleteProductCommand",
-        "Mediator.Application.DeleteProductCommand.g.cs")]
+        "Mediator.Request.DeleteProductCommand.g.cs")]
     [InlineData(
         "global::Application.Features.Products.GetProduct.Query",
-        "Mediator.Application.Features.Products.GetProduct.Query.g.cs")]
+        "Mediator.Request.Query.g.cs")]
     [InlineData(
         "global::Application.Request123",
-        "Mediator.Application.Request123.g.cs")]
+        "Mediator.Request.Request123.g.cs")]
     public void CreateRequestHintName_WhenTypeNameContainsSupportedCharacters_ReturnsExpectedHintName(
         string requestType,
         string expectedHintName)
@@ -43,22 +43,22 @@ public sealed class HintNameGeneratorTests
     [Theory]
     [InlineData(
         "global::Application.My_Request",
-        "Mediator.Application.My_005F_Request.g.cs")]
+        "Mediator.Request.My_005F_Request.g.cs")]
     [InlineData(
         "global::Application.My__Request",
-        "Mediator.Application.My_005F__005F_Request.g.cs")]
+        "Mediator.Request.My_005F__005F_Request.g.cs")]
     [InlineData(
         "global::Application.@class",
-        "Mediator.Application._0040_class.g.cs")]
+        "Mediator.Request._0040_class.g.cs")]
     [InlineData(
         "global::Application.ÜrünQuery",
-        "Mediator.Application._00DC_r_00FC_nQuery.g.cs")]
+        "Mediator.Request._00DC_r_00FC_nQuery.g.cs")]
     [InlineData(
         "global::Application.Request<T>",
-        "Mediator.Application.Request_003C_T_003E_.g.cs")]
+        "Mediator.Request.Request_003C_T_003E_.g.cs")]
     [InlineData(
         "global::Application.Outer+Nested",
-        "Mediator.Application.Outer_002B_Nested.g.cs")]
+        "Mediator.Request.Outer_002B_Nested.g.cs")]
     public void CreateRequestHintName_WhenTypeNameContainsUnsupportedCharacters_EncodesCharacters(
         string requestType,
         string expectedHintName)
@@ -178,7 +178,7 @@ public sealed class HintNameGeneratorTests
         string result = HintNameGenerator.CreateRequestHintName(requestType);
 
         // Assert
-        _ = result.Should().StartWith("Mediator.");
+        _ = result.Should().StartWith("Mediator.Request.");
     }
 
     [Fact]
@@ -220,23 +220,19 @@ public sealed class HintNameGeneratorTests
         _ = result.Should().MatchRegex("^[a-zA-Z0-9._]+$");
     }
 
-
-
-
-
     [Theory]
     [InlineData(
         "global::Application.ProductCreatedEvent",
-        "Mediator.Notification.Application.ProductCreatedEvent")]
+        "Mediator.Notification.ProductCreatedEvent")]
     [InlineData(
         "Application.ProductCreatedEvent",
-        "Mediator.Notification.Application.ProductCreatedEvent")]
+        "Mediator.Notification.ProductCreatedEvent")]
     [InlineData(
         "global::ProductCreatedEvent",
         "Mediator.Notification.ProductCreatedEvent")]
     [InlineData(
         "global::Application.ProductEvents.Created",
-        "Mediator.Notification.Application.ProductEvents.Created")]
+        "Mediator.Notification.Created")]
     public void CreateNotificationHintName_WhenTypeNameIsProvided_ReturnsExpectedFormat(
         string notificationType,
         string expectedPrefix)
@@ -254,16 +250,16 @@ public sealed class HintNameGeneratorTests
     [Theory]
     [InlineData(
         "global::Application.Product_CreatedEvent",
-        "Mediator.Notification.Application.Product_005F_CreatedEvent")]
+        "Mediator.Notification.Product_005F_CreatedEvent")]
     [InlineData(
         "global::Application.ÜrünEvent",
-        "Mediator.Notification.Application._00DC_r_00FC_nEvent")]
+        "Mediator.Notification._00DC_r_00FC_nEvent")]
     [InlineData(
         "global::Application.@event",
-        "Mediator.Notification.Application._0040_event")]
+        "Mediator.Notification._0040_event")]
     [InlineData(
         "global::Application.Outer+Created",
-        "Mediator.Notification.Application.Outer_002B_Created")]
+        "Mediator.Notification.Outer_002B_Created")]
     public void CreateNotificationHintName_WhenTypeContainsSpecialCharacters_EncodesCharacters(
         string notificationType,
         string expectedPrefix)
@@ -456,7 +452,7 @@ public sealed class HintNameGeneratorTests
 
         // Assert
         string expected = requestHint.Replace(
-            "Mediator.",
+            "Mediator.Request.",
             "Mediator.Notification.",
             StringComparison.Ordinal);
 
@@ -486,7 +482,7 @@ public sealed class HintNameGeneratorTests
     }
 
     [Fact]
-    public void CreateRequestHintName_WhenNotificationSupportIsAdded_PreservesRequestPrefix()
+    public void CreateRequestHintName_WhenNotificationSupportIsAdded_UsesRequestPrefix()
     {
         // Arrange
         const string requestType = "global::Application.ProductQuery";
@@ -495,9 +491,75 @@ public sealed class HintNameGeneratorTests
         string result = HintNameGenerator.CreateRequestHintName(requestType);
 
         // Assert
-        _ = result.Should().StartWith("Mediator.Application.ProductQuery.");
+        _ = result.Should().StartWith("Mediator.Request.ProductQuery.");
         _ = result.Should().NotStartWith("Mediator.Notification.");
         _ = result.Should().EndWith(".g.cs");
     }
 
+    [Theory]
+    [InlineData(false, 135)]
+    [InlineData(true, 140)]
+    public void CreateHintName_WhenTypeNameExceedsLimit_TruncatesEncodedName(
+        bool isNotification,
+        int expectedLength)
+    {
+        // Arrange
+        string simpleName = new('A', 100);
+        string type = $"global::Application.{simpleName}";
+        string prefix = isNotification ? "Mediator.Notification" : "Mediator.Request";
+        string expectedPrefix = $"{prefix}.{simpleName[..48]}";
+
+        // Act
+        string result = isNotification
+            ? HintNameGenerator.CreateNotificationHintName(type)
+            : HintNameGenerator.CreateRequestHintName(type);
+
+        // Assert
+        _ = result.Length.Should().Be(expectedLength);
+        _ = result.Should().MatchRegex(
+            $"^{System.Text.RegularExpressions.Regex.Escape(expectedPrefix)}\\.[a-f0-9]{{64}}\\.g\\.cs$");
+    }
+
+    [Theory]
+    [InlineData(42, true)]
+    [InlineData(43, false)]
+    public void CreateRequestHintName_WhenEncodedCharacterReachesLimit_DoesNotSplitEncoding(
+        int asciiLength,
+        bool includesEncodedCharacter)
+    {
+        // Arrange
+        string simpleName = new('A', asciiLength);
+        string type = $"global::Application.{simpleName}_Tail";
+        string expectedName = includesEncodedCharacter ? $"{simpleName}_005F_" : simpleName;
+
+        // Act
+        string result = HintNameGenerator.CreateRequestHintName(type);
+
+        // Assert
+        _ = result.Should().MatchRegex(
+            $"^Mediator\\.Request\\.{expectedName}\\.[a-f0-9]{{64}}\\.g\\.cs$");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CreateHintName_WhenTruncatedNamesAreIdentical_ReturnsDistinctHintNames(bool isNotification)
+    {
+        // Arrange
+        string sharedName = new('A', 48);
+        string firstType = $"global::Application.{sharedName}First";
+        string secondType = $"global::Application.{sharedName}Second";
+
+        // Act
+        string first = isNotification
+            ? HintNameGenerator.CreateNotificationHintName(firstType)
+            : HintNameGenerator.CreateRequestHintName(firstType);
+
+        string second = isNotification
+            ? HintNameGenerator.CreateNotificationHintName(secondType)
+            : HintNameGenerator.CreateRequestHintName(secondType);
+
+        // Assert
+        _ = string.Equals(first, second, StringComparison.OrdinalIgnoreCase).Should().BeFalse();
+    }
 }

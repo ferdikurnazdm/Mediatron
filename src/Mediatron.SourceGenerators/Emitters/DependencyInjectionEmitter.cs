@@ -8,7 +8,7 @@ namespace Mediatron.SourceGenerators.Emitters;
 
 /// <summary>
 /// Emits dependency injection registrations for the generated mediator,
-/// request handlers, and notification handlers.
+/// request handlers, notification handlers, and pipeline behaviors.
 /// </summary>
 internal static class DependencyInjectionEmitter
 {
@@ -22,6 +22,17 @@ internal static class DependencyInjectionEmitter
     public static string Emit(
         IEnumerable<RequestHandlerBinderPair> requestPairs,
         IEnumerable<NotificationHandlerBinderGroup> notificationGroups)
+    {
+        return Emit(
+            requestPairs,
+            notificationGroups,
+            Array.Empty<BehaviorDescriptor>());
+    }
+
+    public static string Emit(
+        IEnumerable<RequestHandlerBinderPair> requestPairs,
+        IEnumerable<NotificationHandlerBinderGroup> notificationGroups,
+        IEnumerable<BehaviorDescriptor> behaviors)
     {
         StringBuilder source = new();
 
@@ -44,6 +55,8 @@ internal static class DependencyInjectionEmitter
         AppendRequestHandlerRegistrations(source, requestPairs);
 
         AppendNotificationHandlerRegistrations(source, notificationGroups);
+
+        AppendBehaviorRegistrations(source, behaviors);
 
         _ = source.AppendLine("        return services;");
         _ = source.AppendLine("    }");
@@ -73,13 +86,13 @@ internal static class DependencyInjectionEmitter
     private static void AppendMethodDocumentation(StringBuilder source)
     {
         _ = source.AppendLine("    /// <summary>");
-        _ = source.AppendLine("    /// Registers the generated mediator and its handlers.");
+        _ = source.AppendLine("    /// Registers the generated mediator, its handlers, and pipeline behaviors.");
         _ = source.AppendLine("    /// </summary>");
         _ = source.AppendLine("    /// <param name=\"services\">The service collection.</param>");
         _ = source.AppendLine("    /// <returns>The service collection for further configuration.</returns>");
     }
 
-    private static void AppendMediatorRegistration(StringBuilder source) => source.AppendLine("        services.AddScoped<IMediator, Mediator>();");
+    private static void AppendMediatorRegistration(StringBuilder source) => _ = source.AppendLine("        services.AddScoped<IMediator, Mediator>();");
 
     private static void AppendRequestHandlerRegistrations(
         StringBuilder source,
@@ -123,6 +136,46 @@ internal static class DependencyInjectionEmitter
         }
     }
 
+    private static void AppendBehaviorRegistrations(
+        StringBuilder source,
+        IEnumerable<BehaviorDescriptor> behaviors)
+    {
+        IEnumerable<BehaviorDescriptor> orderedBehaviors = behaviors
+            .Distinct()
+            .OrderBy(behavior => behavior.ServiceType, StringComparer.Ordinal)
+            .ThenBy(behavior => behavior.ImplementationType, StringComparer.Ordinal);
+
+        foreach (BehaviorDescriptor behavior in orderedBehaviors)
+        {
+            if (behavior.IsOpenGeneric)
+            {
+                AppendOpenGenericBehaviorRegistration(
+                    source,
+                    behavior.ServiceType,
+                    behavior.ImplementationType);
+            }
+            else
+            {
+                AppendHandlerRegistration(
+                    source,
+                    behavior.ServiceType,
+                    behavior.ImplementationType);
+            }
+
+            _ = source.AppendLine();
+        }
+    }
+
+    private static void AppendOpenGenericBehaviorRegistration(
+        StringBuilder source,
+        string serviceType,
+        string implementationType)
+    {
+        _ = source.AppendLine("        services.AddScoped(");
+        _ = source.AppendLine($"            typeof({serviceType}),");
+        _ = source.AppendLine($"            typeof({implementationType}));");
+    }
+
     private static void AppendHandlerRegistration(
         StringBuilder source,
         string serviceType,
@@ -146,12 +199,21 @@ internal static class DependencyInjectionEmitter
 //namespace Mediatron.SourceGenerators.Emitters;
 
 ///// <summary>
-///// Emits dependency injection registrations for the generated mediator
-///// and its request handlers.
+///// Emits dependency injection registrations for the generated mediator,
+///// request handlers, and notification handlers.
 ///// </summary>
 //internal static class DependencyInjectionEmitter
 //{
-//    public static string Emit(IEnumerable<RequestHandlerBinderPair> pairs)
+//    public static string Emit(IEnumerable<RequestHandlerBinderPair> requestPairs)
+//    {
+//        return Emit(
+//            requestPairs,
+//            Array.Empty<NotificationHandlerBinderGroup>());
+//    }
+
+//    public static string Emit(
+//        IEnumerable<RequestHandlerBinderPair> requestPairs,
+//        IEnumerable<NotificationHandlerBinderGroup> notificationGroups)
 //    {
 //        StringBuilder source = new();
 
@@ -171,7 +233,9 @@ internal static class DependencyInjectionEmitter
 
 //        _ = source.AppendLine();
 
-//        AppendHandlerRegistrations(source, pairs);
+//        AppendRequestHandlerRegistrations(source, requestPairs);
+
+//        AppendNotificationHandlerRegistrations(source, notificationGroups);
 
 //        _ = source.AppendLine("        return services;");
 //        _ = source.AppendLine("    }");
@@ -179,6 +243,7 @@ internal static class DependencyInjectionEmitter
 
 //        return source.ToString();
 //    }
+
 
 //    private static void AppendHeader(StringBuilder source)
 //    {
@@ -201,7 +266,7 @@ internal static class DependencyInjectionEmitter
 //    private static void AppendMethodDocumentation(StringBuilder source)
 //    {
 //        _ = source.AppendLine("    /// <summary>");
-//        _ = source.AppendLine("    /// Registers the generated mediator and its request handlers.");
+//        _ = source.AppendLine("    /// Registers the generated mediator and its handlers.");
 //        _ = source.AppendLine("    /// </summary>");
 //        _ = source.AppendLine("    /// <param name=\"services\">The service collection.</param>");
 //        _ = source.AppendLine("    /// <returns>The service collection for further configuration.</returns>");
@@ -209,11 +274,11 @@ internal static class DependencyInjectionEmitter
 
 //    private static void AppendMediatorRegistration(StringBuilder source) => source.AppendLine("        services.AddScoped<IMediator, Mediator>();");
 
-//    private static void AppendHandlerRegistrations(
+//    private static void AppendRequestHandlerRegistrations(
 //        StringBuilder source,
-//        IEnumerable<RequestHandlerBinderPair> pairs)
+//        IEnumerable<RequestHandlerBinderPair> requestPairs)
 //    {
-//        IEnumerable<RequestHandlerDescriptor> handlers = pairs
+//        IEnumerable<RequestHandlerDescriptor> handlers = requestPairs
 //            .Select(pair => pair.Handler)
 //            .Distinct()
 //            .OrderBy(handler => handler.ServiceType, StringComparer.Ordinal)
@@ -221,7 +286,31 @@ internal static class DependencyInjectionEmitter
 
 //        foreach (RequestHandlerDescriptor handler in handlers)
 //        {
-//            AppendHandlerRegistration(source, handler);
+//            AppendHandlerRegistration(
+//                source,
+//                handler.ServiceType,
+//                handler.ImplementationType);
+
+//            _ = source.AppendLine();
+//        }
+//    }
+
+//    private static void AppendNotificationHandlerRegistrations(
+//        StringBuilder source,
+//        IEnumerable<NotificationHandlerBinderGroup> notificationGroups)
+//    {
+//        IEnumerable<NotificationHandlerDescriptor> handlers = notificationGroups
+//            .SelectMany(group => group.Handlers)
+//            .Distinct()
+//            .OrderBy(handler => handler.ServiceType, StringComparer.Ordinal)
+//            .ThenBy(handler => handler.ImplementationType, StringComparer.Ordinal);
+
+//        foreach (NotificationHandlerDescriptor handler in handlers)
+//        {
+//            AppendHandlerRegistration(
+//                source,
+//                handler.ServiceType,
+//                handler.ImplementationType);
 
 //            _ = source.AppendLine();
 //        }
@@ -229,10 +318,11 @@ internal static class DependencyInjectionEmitter
 
 //    private static void AppendHandlerRegistration(
 //        StringBuilder source,
-//        RequestHandlerDescriptor handler)
+//        string serviceType,
+//        string implementationType)
 //    {
 //        _ = source.AppendLine("        services.AddScoped<");
-//        _ = source.AppendLine($"            {handler.ServiceType},");
-//        _ = source.AppendLine($"            {handler.ImplementationType}>();");
+//        _ = source.AppendLine($"            {serviceType},");
+//        _ = source.AppendLine($"            {implementationType}>();");
 //    }
 //}

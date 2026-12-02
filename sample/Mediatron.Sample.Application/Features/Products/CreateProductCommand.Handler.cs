@@ -13,12 +13,11 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
         Console.WriteLine($"[Handler] Ürün veritabanına kaydediliyor: {request.Name} ({request.Price:C})");
 
         int productId = 101;
-        _ = new
-        ProductCreatedEvent(productId, request.Name);
+        ProductCreatedEvent @event = new(productId, request.Name);
 
         Console.WriteLine("[Handler] ProductCreatedEvent fırlatılıyor (PublishAsync)...");
 
-        //await _mediator.PublishAsync(productCreatedEvent, cancellationToken);
+        await _mediator.PublishAsync(@event, cancellationToken);
 
         return productId;
     }

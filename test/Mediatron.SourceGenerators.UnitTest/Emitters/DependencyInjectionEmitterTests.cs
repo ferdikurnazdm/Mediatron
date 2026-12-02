@@ -450,6 +450,318 @@ public sealed class DependencyInjectionEmitterTests
         _ = first.Should().Be(second);
     }
 
+
+
+    [Fact]
+    public void Emit_WithClosedVoidBehavior_GeneratesScopedRegistration()
+    {
+        // Arrange
+        BehaviorDescriptor behavior = new(
+            "global::Mediatron.IPipelineBehavior<global::Application.CreateCommand>",
+            "global::Application.CreateBehavior",
+            false);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+
+        // Assert
+        _ = source.Should().Contain(
+            """
+                services.AddScoped<
+                    global::Mediatron.IPipelineBehavior<global::Application.CreateCommand>,
+                    global::Application.CreateBehavior>();
+        """);
+    }
+
+    [Fact]
+    public void Emit_WithClosedResponseBehavior_GeneratesScopedRegistration()
+    {
+        // Arrange
+        BehaviorDescriptor behavior = new(
+            "global::Mediatron.IPipelineBehavior<global::Application.CreateCommand, int>",
+            "global::Application.CreateBehavior",
+            false);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+
+        // Assert
+        _ = source.Should().Contain(
+            """
+                services.AddScoped<
+                    global::Mediatron.IPipelineBehavior<global::Application.CreateCommand, int>,
+                    global::Application.CreateBehavior>();
+        """);
+    }
+
+    [Fact]
+    public void Emit_WithOpenVoidBehavior_GeneratesTypeBasedScopedRegistration()
+    {
+        // Arrange
+        BehaviorDescriptor behavior = new(
+            "global::Mediatron.IPipelineBehavior<>",
+            "global::Application.LoggingBehavior<>",
+            true);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+
+        // Assert
+        _ = source.Should().Contain(
+            """
+                services.AddScoped(
+                    typeof(global::Mediatron.IPipelineBehavior<>),
+                    typeof(global::Application.LoggingBehavior<>));
+        """);
+    }
+
+    [Fact]
+    public void Emit_WithOpenResponseBehavior_GeneratesTypeBasedScopedRegistration()
+    {
+        // Arrange
+        BehaviorDescriptor behavior = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.LoggingBehavior<,>",
+            true);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+
+        // Assert
+        _ = source.Should().Contain(
+            """
+                services.AddScoped(
+                    typeof(global::Mediatron.IPipelineBehavior<,>),
+                    typeof(global::Application.LoggingBehavior<,>));
+        """);
+    }
+
+    [Fact]
+    public void Emit_WithOpenAndClosedBehaviors_GeneratesBothRegistrations()
+    {
+        // Arrange
+        BehaviorDescriptor openBehavior = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.LoggingBehavior<,>",
+            true);
+
+        BehaviorDescriptor closedBehavior = new(
+            "global::Mediatron.IPipelineBehavior<global::Application.CreateCommand, int>",
+            "global::Application.CreateBehavior",
+            false);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [openBehavior, closedBehavior]);
+
+        // Assert
+        _ = source.Should().Contain(
+            "typeof(global::Mediatron.IPipelineBehavior<,>)");
+
+        _ = source.Should().Contain(
+            "typeof(global::Application.LoggingBehavior<,>)");
+
+        _ = source.Should().Contain(
+            "global::Mediatron.IPipelineBehavior<global::Application.CreateCommand, int>");
+
+        _ = source.Should().Contain(
+            "global::Application.CreateBehavior>();");
+    }
+
+    [Fact]
+    public void Emit_WithDuplicateClosedBehaviors_GeneratesSingleRegistration()
+    {
+        // Arrange
+        BehaviorDescriptor first = new(
+            "global::Mediatron.IPipelineBehavior<global::Application.CreateCommand>",
+            "global::Application.CreateBehavior",
+            false);
+
+        BehaviorDescriptor second = new(
+            first.ServiceType,
+            first.ImplementationType,
+            first.IsOpenGeneric);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit([], [], [first, second]);
+
+        // Assert
+        _ = source.Should().Contain(
+            "global::Application.CreateBehavior>();",
+            Exactly.Once());
+    }
+
+    [Fact]
+    public void Emit_WithDuplicateOpenBehaviors_GeneratesSingleRegistration()
+    {
+        // Arrange
+        BehaviorDescriptor first = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.LoggingBehavior<,>",
+            true);
+
+        BehaviorDescriptor second = new(
+            first.ServiceType,
+            first.ImplementationType,
+            first.IsOpenGeneric);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit([], [], [first, second]);
+
+        // Assert
+        _ = source.Should().Contain(
+            "typeof(global::Application.LoggingBehavior<,>));",
+            Exactly.Once());
+    }
+
+    [Fact]
+    public void Emit_WithMultipleBehaviorsForSameService_RegistersAllBehaviors()
+    {
+        // Arrange
+        BehaviorDescriptor loggingBehavior = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.LoggingBehavior<,>",
+            true);
+
+        BehaviorDescriptor validationBehavior = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.ValidationBehavior<,>",
+            true);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [loggingBehavior, validationBehavior]);
+
+        // Assert
+        _ = source.Should().Contain(
+            "typeof(global::Mediatron.IPipelineBehavior<,>)",
+            Exactly.Twice());
+
+        _ = source.Should().Contain(
+            "typeof(global::Application.LoggingBehavior<,>));",
+            Exactly.Once());
+
+        _ = source.Should().Contain(
+            "typeof(global::Application.ValidationBehavior<,>));",
+            Exactly.Once());
+    }
+
+    [Fact]
+    public void Emit_WithUnorderedBehaviors_GeneratesDeterministicRegistrationOrder()
+    {
+        // Arrange
+        BehaviorDescriptor loggingBehavior = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.LoggingBehavior<,>",
+            true);
+
+        BehaviorDescriptor validationBehavior = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.ValidationBehavior<,>",
+            true);
+
+        BehaviorDescriptor closedBehavior = new(
+            "global::Mediatron.IPipelineBehavior<global::Application.CreateCommand>",
+            "global::Application.CreateBehavior",
+            false);
+
+        // Act
+        string firstSource = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [validationBehavior, closedBehavior, loggingBehavior]);
+
+        string secondSource = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [loggingBehavior, validationBehavior, closedBehavior]);
+
+        // Assert
+        _ = firstSource.Should().Be(secondSource);
+
+        int loggingIndex = firstSource.IndexOf(
+            "typeof(global::Application.LoggingBehavior<,>));",
+            StringComparison.Ordinal);
+
+        int validationIndex = firstSource.IndexOf(
+            "typeof(global::Application.ValidationBehavior<,>));",
+            StringComparison.Ordinal);
+
+        int closedBehaviorIndex = firstSource.IndexOf(
+            "global::Application.CreateBehavior>();",
+            StringComparison.Ordinal);
+
+        _ = loggingIndex.Should().BeGreaterThanOrEqualTo(0);
+        _ = validationIndex.Should().BeGreaterThanOrEqualTo(0);
+        _ = closedBehaviorIndex.Should().BeGreaterThanOrEqualTo(0);
+
+        _ = loggingIndex.Should().BeLessThan(validationIndex);
+        _ = validationIndex.Should().BeLessThan(closedBehaviorIndex);
+    }
+
+    [Fact]
+    public void Emit_WithoutBehaviors_GeneratesSameSourceAsExistingOverload()
+    {
+        // Arrange
+        RequestHandlerBinderPair[] requestPairs = [];
+        NotificationHandlerBinderGroup[] notificationGroups = [];
+        BehaviorDescriptor[] behaviors = [];
+
+        // Act
+        string existingSource = DependencyInjectionEmitter.Emit(
+            requestPairs,
+            notificationGroups);
+
+        string newSource = DependencyInjectionEmitter.Emit(
+            requestPairs,
+            notificationGroups,
+            behaviors);
+
+        // Assert
+        _ = newSource.Should().Be(existingSource);
+        _ = newSource.Should().NotContain("IPipelineBehavior");
+    }
+
+    [Fact]
+    public void Emit_WithMultipleBehaviors_RegistersMediatorOnlyOnce()
+    {
+        // Arrange
+        BehaviorDescriptor first = new(
+            "global::Mediatron.IPipelineBehavior<>",
+            "global::Application.LoggingBehavior<>",
+            true);
+
+        BehaviorDescriptor second = new(
+            "global::Mediatron.IPipelineBehavior<,>",
+            "global::Application.LoggingBehavior<,>",
+            true);
+
+        // Act
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [first, second]);
+
+        // Assert
+        _ = source.Should().Contain(
+            "services.AddScoped<IMediator, Mediator>();",
+            Exactly.Once());
+
+        _ = source.Should().Contain("return services;", Exactly.Once());
+    }
+
+
+
+
+
+
+
+
+
     private static NotificationHandlerDescriptor CreateNotificationHandler(
         string implementationType = "global::Application.ProductCreatedHandler")
     {

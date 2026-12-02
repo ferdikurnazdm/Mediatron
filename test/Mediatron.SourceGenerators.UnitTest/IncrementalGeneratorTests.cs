@@ -1,944 +1,240 @@
-﻿using System.Collections.Immutable;
 
 using FluentAssertions;
 
 using Mediatron.SourceGenerators.UnitTest.Helpers;
+using Mediatron.SourceGenerators.Utilities;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Mediatron.SourceGenerators.UnitTest;
 
 public sealed class IncrementalGeneratorTests
 {
-    [Fact]
-    public void Generate_UnchangedCompilation_ProducesIdenticalSource()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
+    private const string RegistrationHint = "ServiceCollectionExtensions.g.cs";
 
-            namespace Sample;
+    private static readonly string RequestHint =
+        HintNameGenerator.CreateRequestHintName("global::Application.ProductQuery");
 
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper.CreateCompilation(source);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        string firstSource = GetGeneratedSource(driver);
-
-        // Act
-        driver = RunGenerator(driver, compilation);
-
-        string secondSource = GetGeneratedSource(driver);
-
-        // Assert
-        _ = secondSource.Should().Be(firstSource);
-    }
+    private static readonly string DeleteCommandHint =
+        HintNameGenerator.CreateRequestHintName("global::Application.DeleteCommand");
 
     [Fact]
-    public void Generate_NewRequestAdded_GeneratesAdditionalExtension()
+    public void Generate_WhenCompilationIsUnchanged_ReusesValidatedRequests()
     {
         // Arrange
-        const string initialSource = """
-            using Mediatron;
+        CSharpCompilation compilation = GeneratedCompilationFactory.Create(
+            GeneratedTestSources.Application);
 
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
-
-        const string additionalSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
+        GeneratorDriver driver = GeneratedCompilationFactory
+            .CreateDriver(trackSteps: true)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken);
 
         // Act
-        CSharpCompilation updatedCompilation = AddSource(
+        driver = driver.RunGenerators(
             compilation,
-            additionalSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "global::Sample.CreateProductCommand request");
-
-        _ = source.Should().Contain(
-            "global::Sample.UpdateProductCommand request");
-
-        _ = GetGeneratedMethods(driver).Should().HaveCount(2);
-    }
-
-    [Fact]
-    public void Generate_ExistingRequestRemoved_RemovesCorrespondingExtension()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "global::Sample.CreateProductCommand request");
-
-        _ = source.Should().NotContain(
-            "global::Sample.UpdateProductCommand request");
-
-        _ = GetGeneratedMethods(driver).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void Generate_AllRequestsRemoved_ProducesNoSource()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            namespace Sample;
-
-            public sealed class Product
-            {
-            }
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        _ = driver.GetRunResult()
-            .GeneratedTrees.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Generate_ResponseTypeChanged_UpdatesExtensionReturnType()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<string>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "Task<string> SendAsync(");
-
-        _ = source.Should().Contain(
-            "mediator.SendAsync<global::Sample.ProductQuery, string>(");
-
-        _ = source.Should().NotContain(
-            "Task<int> SendAsync(");
-
-        _ = GetGeneratedMethods(driver).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void Generate_ResponseNullabilityChanged_UpdatesNullableAnnotation()
-    {
-        // Arrange
-        const string initialSource = """
-            #nullable enable
-
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery
-                : IRequest<string>;
-            """;
-
-        const string updatedSource = """
-            #nullable enable
-
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery
-                : IRequest<string?>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "Task<string?> SendAsync(");
-
-        _ = source.Should().NotContain(
-            "Task<string> SendAsync(");
-    }
-
-    [Fact]
-    public void Generate_PublicRequestChangedToInternal_RemovesExtension()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            internal sealed record ProductQuery : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        _ = driver.GetRunResult()
-            .GeneratedTrees.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Generate_InternalRequestChangedToPublic_GeneratesExtension()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            internal sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "global::Sample.ProductQuery request");
-
-        _ = source.Should().Contain(
-            "Task<int> SendAsync(");
-
-        _ = GetGeneratedMethods(driver).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void Generate_RequestNameChanged_UpdatesExtensionParameter()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record GetProductQuery : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "global::Sample.GetProductQuery request");
-
-        _ = source.Should().NotContain(
-            "global::Sample.ProductQuery request");
-
-        _ = GetGeneratedMethods(driver).Should().ContainSingle();
-    }
-
-    [Fact]
-    public void Generate_RequestNamespaceChanged_UpdatesFullyQualifiedType()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample.Products;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample.Catalog;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "global::Sample.Catalog.ProductQuery request");
-
-        _ = source.Should().NotContain(
-            "global::Sample.Products.ProductQuery request");
-    }
-
-    [Fact]
-    public void Generate_ResponseRequestChangedToVoidRequest_RemovesExtension()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductCommand : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductCommand : IRequest;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        _ = driver.GetRunResult()
-            .GeneratedTrees.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Generate_UnrelatedTypeAdded_PreservesGeneratedSource()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string additionalSource = """
-            namespace Sample;
-
-            public sealed class Product
-            {
-                public int Id { get; set; }
-
-                public string Name { get; set; } = "";
-            }
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        string firstSource = GetGeneratedSource(driver);
-
-        // Act
-        CSharpCompilation updatedCompilation = AddSource(
-            compilation,
-            additionalSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string secondSource = GetGeneratedSource(driver);
-
-        _ = secondSource.Should().Be(firstSource);
-    }
-
-    [Fact]
-    public void Generate_RequestPropertyAdded_PreservesGeneratedSource()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery(int Id)
-                : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery(
-                int Id,
-                string Name) : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        string firstSource = GetGeneratedSource(driver);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        _ = GetGeneratedSource(driver).Should().Be(firstSource);
-    }
-
-    [Fact]
-    public void Generate_AssemblyNameChanged_UpdatesExtensionClassName()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper.CreateCompilation(
-            source,
-            "Products.Application");
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = compilation.WithAssemblyName(
-            "Catalog.Application");
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string generatedSource = GetGeneratedSource(driver);
-
-        _ = generatedSource.Should().Contain(
-            "Generated_Catalog_002E_Application_MediatorExtensions");
-
-        _ = generatedSource.Should().NotContain(
-            "Generated_Products_002E_Application_MediatorExtensions");
-    }
-
-    [Fact]
-    public void Generate_RequestDeclarationsReordered_PreservesGeneratedSource()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        string firstSource = GetGeneratedSource(driver);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        _ = GetGeneratedSource(driver).Should().Be(firstSource);
-    }
-
-    [Fact]
-    public void Generate_MultipleConsecutiveRuns_DoesNotDuplicateExtensions()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record CreateProductCommand
-                : IRequest<int>;
-
-            public sealed record UpdateProductCommand
-                : IRequest<bool>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper.CreateCompilation(source);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        // Act
-        for (int index = 0; index < 5; index++)
-        {
-            driver = RunGenerator(driver, compilation);
-        }
-
-        // Assert
-        _ = driver.GetRunResult()
-            .GeneratedTrees.Should().ContainSingle();
-
-        _ = GetGeneratedMethods(driver).Should().HaveCount(2);
-    }
-
-    [Fact]
-    public void Generate_UnchangedCompilation_ReusesCachedOutput()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper.CreateCompilation(source);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        driver = RunGenerator(driver, compilation);
-
-        // Assert
-        (object Value, IncrementalStepRunReason Reason)[] outputSteps = driver.GetRunResult()
-            .Results
-            .Single()
-            .TrackedOutputSteps
-            .SelectMany(step => step.Value)
-            .SelectMany(step => step.Outputs)
-            .ToArray();
-
-        _ = outputSteps.Should().NotBeEmpty();
-
-        _ = outputSteps.Should().OnlyContain(
-            output => output.Reason ==
-                      IncrementalStepRunReason.Cached);
-    }
-
-    [Fact]
-    public void Generate_ResponseTypeChanged_RecomputesGeneratedOutput()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<int>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery : IRequest<bool>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(driver, compilation);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        (object Value, IncrementalStepRunReason Reason)[] outputSteps = driver.GetRunResult()
-            .Results
-            .Single()
-            .TrackedOutputSteps
-            .SelectMany(step => step.Value)
-            .SelectMany(step => step.Outputs)
-            .ToArray();
-
-        _ = outputSteps.Should().NotBeEmpty();
-
-        _ = outputSteps.Should().Contain(
-            output => output.Reason ==
-                      IncrementalStepRunReason.Modified ||
-                      output.Reason ==
-                      IncrementalStepRunReason.New);
-
-        _ = GetGeneratedSource(driver).Should()
-            .Contain("Task<bool> SendAsync(");
-    }
-
-    [Fact]
-    public void Generate_InvalidResponseCorrected_GeneratesExtension()
-    {
-        // Arrange
-        const string initialSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductQuery
-                : IRequest<MissingDto>;
-            """;
-
-        const string updatedSource = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed record ProductDto(int Id);
-
-            public sealed record ProductQuery
-                : IRequest<ProductDto>;
-            """;
-
-        CSharpCompilation compilation = CompilationHelper
-            .CreateCompilation(initialSource);
-
-        GeneratorDriver driver = CreateDriver(compilation);
-
-        driver = RunGenerator(
-            driver,
-            compilation,
-            assertCompilation: false);
-
-        // Act
-        CSharpCompilation updatedCompilation = ReplaceSource(
-            compilation,
-            updatedSource);
-
-        driver = RunGenerator(driver, updatedCompilation);
-
-        // Assert
-        string source = GetGeneratedSource(driver);
-
-        _ = source.Should().Contain(
-            "Task<global::Sample.ProductDto> SendAsync(");
-
-        _ = source.Should().Contain(
-            "global::Sample.ProductQuery request");
-    }
-
-    private static CSharpGeneratorDriver CreateDriver(Compilation compilation)
-    {
-        MediatorGenerator generator = new();
-
-        return CSharpGeneratorDriver.Create(
-            generators: new[] { generator.AsSourceGenerator() },
-            parseOptions: (CSharpParseOptions)compilation.SyntaxTrees.First().Options,
-            driverOptions: new GeneratorDriverOptions(
-                IncrementalGeneratorOutputKind.None,
-                trackIncrementalGeneratorSteps: true));
-    }
-
-    private static GeneratorDriver RunGenerator(
-        GeneratorDriver driver,
-        Compilation compilation,
-        bool assertCompilation = true)
-    {
-        driver = driver.RunGeneratorsAndUpdateCompilation(
-            compilation,
-            out Compilation? outputCompilation,
-            out ImmutableArray<Diagnostic> diagnostics,
-            CancellationToken.None);
-
-        _ = diagnostics.Should().BeEmpty();
+            TestContext.Current.CancellationToken);
 
         GeneratorDriverRunResult result = driver.GetRunResult();
 
-        _ = result.Diagnostics.Should().BeEmpty();
-
-        _ = result.Results.Should().ContainSingle();
-
-        _ = result.Results[0].Exception.Should().BeNull();
-
-        if (assertCompilation)
-        {
-            Diagnostic[] errors = outputCompilation
-                .GetDiagnostics(CancellationToken.None)
-                .Where(diagnostic =>
-                    diagnostic.Severity == DiagnosticSeverity.Error)
-                .ToArray();
-
-            _ = errors.Should().BeEmpty(
-                string.Join(Environment.NewLine, errors));
-        }
-
-        return driver;
+        // Assert
+        AssertStepReused(result, "ValidatedRequests");
+        AssertStepReused(result, "HandlerLookup");
     }
 
-    private static CSharpCompilation AddSource(
-        CSharpCompilation compilation,
-        string source)
+    [Fact]
+    public void Generate_WhenHandlerBodyChanges_ReusesRequestAndLookup()
     {
-        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(
-            source,
-            (CSharpParseOptions)
-                compilation.SyntaxTrees.First().Options,
-            cancellationToken: CancellationToken.None);
+        // Arrange
+        string changed = GeneratedTestSources.Application.Replace(
+            "Task.FromResult(request.Id)",
+            "Task.FromResult(request.Id + 1)");
 
-        return compilation.AddSyntaxTrees(syntaxTree);
+        // Act
+        (GeneratorDriverRunResult first, GeneratorDriverRunResult second) = RunEdit(changed);
+
+        // Assert
+        AssertStepReused(second, "ValidatedRequests");
+        AssertStepReused(second, "HandlerLookup");
+
+        AssertSourceUnchanged(first, second, RequestHint);
+        AssertSourceUnchanged(first, second, RegistrationHint);
     }
 
-    private static CSharpCompilation ReplaceSource(
-        CSharpCompilation compilation,
-        string source)
+    [Fact]
+    public void Generate_WhenHandlerNameChanges_ReusesRequestAndUpdatesRegistration()
     {
-        SyntaxTree oldTree = compilation.SyntaxTrees.Single();
+        // Arrange
+        string changed = GeneratedTestSources.Application.Replace(
+            "ProductHandler",
+            "RenamedHandler");
 
-        SyntaxTree newTree = CSharpSyntaxTree.ParseText(
-            source,
-            (CSharpParseOptions)oldTree.Options,
-            cancellationToken: CancellationToken.None);
+        // Act
+        (GeneratorDriverRunResult first, GeneratorDriverRunResult second) = RunEdit(changed);
 
-        return compilation.ReplaceSyntaxTree(
-            oldTree,
-            newTree);
+        // Assert
+        AssertStepReused(second, "ValidatedRequests");
+
+        AssertSourceUnchanged(first, second, RequestHint);
+
+        string firstRegistration = GeneratedCompilationFactory.GetSource(
+            first,
+            RegistrationHint);
+
+        string secondRegistration = GeneratedCompilationFactory.GetSource(
+            second,
+            RegistrationHint);
+
+        _ = secondRegistration.Should().Contain("RenamedHandler");
+        _ = secondRegistration.Should().NotContain("ProductHandler");
+        _ = secondRegistration.Should().NotBe(firstRegistration);
     }
 
-    private static string GetGeneratedSource(
-        GeneratorDriver driver)
+    [Fact]
+    public void Generate_WhenOnlyRequestLocationChanges_ReusesValidatedRequest()
     {
-        return driver.GetRunResult()
-            .GeneratedTrees
-            .Single()
-            .GetText(CancellationToken.None)
-            .ToString();
+        // Arrange
+        string changed = "// Leading comment\n\n" + GeneratedTestSources.Application;
+
+        // Act
+        (GeneratorDriverRunResult first, GeneratorDriverRunResult second) = RunEdit(changed);
+
+        // Assert
+        AssertStepReused(second, "ValidatedRequests");
+
+        AssertSourceUnchanged(first, second, RequestHint);
+        AssertSourceUnchanged(first, second, RegistrationHint);
     }
 
-    private static MethodDeclarationSyntax[] GetGeneratedMethods(
-        GeneratorDriver driver)
+    [Fact]
+    public void Generate_WhenNewRequestIsAdded_PreservesExistingRequestSource()
     {
-        return driver.GetRunResult()
-            .GeneratedTrees
-            .SelectMany(tree => tree
-                .GetRoot(CancellationToken.None)
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>())
-            .Where(method =>
-                method.Identifier.ValueText == "SendAsync")
+        // Arrange
+        string changed = GeneratedTestSources.Application +
+                        GeneratedTestSources.VoidRequest;
+
+        // Act
+        (GeneratorDriverRunResult first, GeneratorDriverRunResult second) = RunEdit(changed);
+
+        // Assert
+        AssertSourceUnchanged(first, second, RequestHint);
+
+        _ = second.Results.Single().GeneratedSources
+            .Select(source => source.HintName)
+            .Should().Contain(DeleteCommandHint);
+    }
+
+    [Fact]
+    public void Generate_WhenDuplicateHandlerIsAdded_RemovesPreviouslyGeneratedRequest()
+    {
+        // Arrange
+        string changed = GeneratedTestSources.Application +
+                        GeneratedTestSources.DuplicateHandler;
+
+        // Act
+        (GeneratorDriverRunResult first, GeneratorDriverRunResult second) = RunEdit(changed);
+
+        // Assert
+        _ = first.Results.Single().GeneratedSources.Should().NotBeEmpty();
+
+        _ = second.Diagnostics.Should().ContainSingle(item => item.Id == "MED008");
+
+        _ = second.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_WhenMissingHandlerMoves_UpdatesDiagnosticLocation()
+    {
+        // Arrange
+        const string original = "using Mediatron; public sealed record MissingCommand : IRequest;";
+
+        string changed = "// Leading comment\n" + original;
+
+        CSharpCompilation compilation = GeneratedCompilationFactory.Create(original);
+
+        GeneratorDriver driver = GeneratedCompilationFactory
+            .CreateDriver(trackSteps: true)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+
+        Diagnostic first = driver.GetRunResult().Diagnostics.Single();
+
+        // Act
+        compilation = compilation.ReplaceSyntaxTree(
+            compilation.SyntaxTrees.Single(),
+            GeneratedCompilationFactory.Parse(changed));
+
+        driver = driver.RunGenerators(
+            compilation,
+            TestContext.Current.CancellationToken);
+
+        Diagnostic second = driver.GetRunResult().Diagnostics.Single();
+
+        // Assert
+        _ = first.Id.Should().Be("MED007");
+        _ = second.Id.Should().Be("MED007");
+
+        _ = second.Location.SourceSpan.Start.Should()
+            .BeGreaterThan(first.Location.SourceSpan.Start);
+
+        _ = changed.Substring(
+                second.Location.SourceSpan.Start,
+                second.Location.SourceSpan.Length)
+            .Should().Be("MissingCommand");
+    }
+
+    private static (GeneratorDriverRunResult First, GeneratorDriverRunResult Second) RunEdit(
+        string changed)
+    {
+        CSharpCompilation compilation = GeneratedCompilationFactory.Create(
+            GeneratedTestSources.Application);
+
+        GeneratorDriver driver = GeneratedCompilationFactory
+            .CreateDriver(trackSteps: true)
+            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+
+        GeneratorDriverRunResult first = driver.GetRunResult();
+
+        compilation = compilation.ReplaceSyntaxTree(
+            compilation.SyntaxTrees.Single(),
+            GeneratedCompilationFactory.Parse(changed));
+
+        driver = driver.RunGenerators(
+            compilation,
+            TestContext.Current.CancellationToken);
+
+        GeneratorDriverRunResult second = driver.GetRunResult();
+
+        _ = first.Results.Single().Exception.Should().BeNull();
+        _ = second.Results.Single().Exception.Should().BeNull();
+
+        return (first, second);
+    }
+
+    private static void AssertStepReused(
+        GeneratorDriverRunResult result,
+        string name)
+    {
+        IncrementalStepRunReason[] reasons = result.Results.Single()
+            .TrackedSteps[name]
+            .SelectMany(step => step.Outputs)
+            .Select(output => output.Reason)
             .ToArray();
+
+        _ = reasons.Should().NotBeEmpty();
+
+        _ = reasons.Should().OnlyContain(
+            reason => reason == IncrementalStepRunReason.Cached ||
+                      reason == IncrementalStepRunReason.Unchanged);
+    }
+
+    private static void AssertSourceUnchanged(
+        GeneratorDriverRunResult first,
+        GeneratorDriverRunResult second,
+        string hint)
+    {
+        string firstSource = GeneratedCompilationFactory.GetSource(first, hint);
+        string secondSource = GeneratedCompilationFactory.GetSource(second, hint);
+
+        _ = secondSource.Should().Be(firstSource);
     }
 }

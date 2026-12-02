@@ -1,5 +1,6 @@
 using Mediatron.SourceGenerators.Diagnostics;
 using Mediatron.SourceGenerators.Models;
+using Mediatron.SourceGenerators.Utilities;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -7,25 +8,28 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Mediatron.SourceGenerators.Discovery;
 
 /// <summary>
-/// Discovers publicly accessible request types implementing
-/// <c>IRequest&lt;TResponse&gt;</c>.
+/// Discovers publicly accessible requests with or without a response.
+/// Supports both top-level and nested request types.
 /// </summary>
 internal static class RequestDiscovery
 {
-    private const string RequestMetadataName = "Mediatron.IRequest`1";
+    private const string RequestMetadataName = "Mediatron.IRequest";
 
-    private const string VoidRequestMetadataName = "Mediatron.IRequest";
+    private const string ResponseRequestMetadataName = "Mediatron.IRequest`1";
+
+    private const string RequestHandlerMetadataName = "Mediatron.IRequestHandler`1";
+
+    private const string ResponseHandlerMetadataName = "Mediatron.IRequestHandler`2";
 
     private static readonly SymbolDisplayFormat TypeDisplayFormat =
         SymbolDisplayFormat.FullyQualifiedFormat.WithMiscellaneousOptions(
             SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions |
             SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
-    public static bool IsCandidate(
-        SyntaxNode node,
-        CancellationToken cancellationToken) => node is TypeDeclarationSyntax;
+    public static bool IsCandidate(SyntaxNode node, CancellationToken cancellationToken)
+        => node is TypeDeclarationSyntax;
 
-    public static RequestModel? Discover(
+    public static RequestDescriptor? Discover(
         GeneratorSyntaxContext context,
         CancellationToken cancellationToken)
             => DiscoverWithDiagnostics(context, cancellationToken)?.Request;
@@ -41,47 +45,64 @@ internal static class RequestDiscovery
             return null;
         }
 
-        if (!IsSupportedRequestType(requestType))
+        if (!IsSupportedRequestType(requestType) ||
+            !IsPrimaryDeclaration(requestType, context.Node))
         {
             return null;
         }
 
         Compilation compilation = context.SemanticModel.Compilation;
 
+        bool implementsVoidRequest = ImplementsVoidRequest(requestType, compilation);
+
         INamedTypeSymbol[] responseInterfaces = GetResponseInterfaces(requestType, compilation);
 
-        if (responseInterfaces.Length == 0 || !IsPrimaryDeclaration(requestType, context.Node))
+        if (!implementsVoidRequest && responseInterfaces.Length == 0)
         {
             return null;
         }
 
         DiagnosticDescriptor? requestDiagnostic = ValidateRequestType(
             requestType,
-            responseInterfaces,
-            compilation);
+            implementsVoidRequest,
+            responseInterfaces.Length);
 
         if (requestDiagnostic is not null)
         {
-            return CreateFailure(
-                requestDiagnostic,
-                requestType,
-                context.Node);
+            return CreateFailure(requestDiagnostic, requestType, context.Node);
         }
 
-        ITypeSymbol responseType = responseInterfaces[0]
-            .TypeArguments[0];
+        if (implementsVoidRequest)
+        {
+            return CreateSuccess(requestType, null, compilation);
+        }
 
+        ITypeSymbol responseType = responseInterfaces[0].TypeArguments[0];
+
+        return DiscoverResponseRequest(
+            requestType,
+            responseType,
+            context.Node,
+            compilation);
+    }
+
+    private static RequestDiscoveryResult? DiscoverResponseRequest(
+        INamedTypeSymbol requestType,
+        ITypeSymbol responseType,
+        SyntaxNode node,
+        Compilation compilation)
+    {
         if (ContainsErrorType(responseType))
         {
             return null;
         }
 
-        return !IsPubliclyAccessible(responseType)
-            ? CreateFailure(
-                DiagnosticDescriptors.NonPublicResponse,
-                requestType,
-                context.Node)
-            : CreateSuccess(requestType, responseType);
+        if (!IsPubliclyAccessible(responseType))
+        {
+            return CreateFailure(DiagnosticDescriptors.NonPublicResponse, requestType, node);
+        }
+
+        return CreateSuccess(requestType, responseType, compilation);
     }
 
     private static bool IsSupportedRequestType(INamedTypeSymbol requestType)
@@ -91,27 +112,6 @@ internal static class RequestDiscovery
                requestType.TypeKind is TypeKind.Class or TypeKind.Struct;
     }
 
-    private static INamedTypeSymbol[] GetResponseInterfaces(
-        INamedTypeSymbol requestType,
-        Compilation compilation)
-    {
-        INamedTypeSymbol? requestDefinition = compilation
-            .GetTypeByMetadataName(RequestMetadataName);
-
-        return requestDefinition is null
-            ? Array.Empty<INamedTypeSymbol>()
-            : requestType.AllInterfaces
-            .Where(interfaceType => IsMatchingInterface(
-                interfaceType.OriginalDefinition,
-                requestDefinition))
-            .ToArray();
-    }
-
-    private static bool IsMatchingInterface(
-        INamedTypeSymbol interfaceType,
-        INamedTypeSymbol interfaceDefinition)
-            => SymbolEqualityComparer.Default.Equals(interfaceType, interfaceDefinition);
-
     private static bool IsPrimaryDeclaration(INamedTypeSymbol requestType, SyntaxNode node)
     {
         SyntaxReference? declaration = requestType.DeclaringSyntaxReferences.FirstOrDefault();
@@ -120,24 +120,50 @@ internal static class RequestDiscovery
                (declaration.SyntaxTree == node.SyntaxTree && declaration.Span == node.Span);
     }
 
-    private static DiagnosticDescriptor? ValidateRequestType(
+    private static bool ImplementsVoidRequest(INamedTypeSymbol requestType, Compilation compilation)
+    {
+        INamedTypeSymbol? requestDefinition = compilation.GetTypeByMetadataName(RequestMetadataName);
+
+        if (requestDefinition is null)
+        {
+            return false;
+        }
+
+        return requestType.AllInterfaces.Any(
+            interfaceType => SymbolEqualityComparer.Default.Equals(interfaceType, requestDefinition));
+    }
+
+    private static INamedTypeSymbol[] GetResponseInterfaces(
         INamedTypeSymbol requestType,
-        INamedTypeSymbol[] responseInterfaces,
         Compilation compilation)
     {
-        if (responseInterfaces.Length > 1)
+        INamedTypeSymbol? requestDefinition = compilation.GetTypeByMetadataName(ResponseRequestMetadataName);
+
+        if (requestDefinition is null)
+        {
+            return Array.Empty<INamedTypeSymbol>();
+        }
+
+        return requestType.AllInterfaces
+            .Where(interfaceType => SymbolEqualityComparer.Default.Equals(
+                interfaceType.OriginalDefinition,
+                requestDefinition))
+            .ToArray();
+    }
+
+    private static DiagnosticDescriptor? ValidateRequestType(
+        INamedTypeSymbol requestType,
+        bool implementsVoidRequest,
+        int responseInterfaceCount)
+    {
+        if (responseInterfaceCount > 1)
         {
             return DiagnosticDescriptors.MultipleResponseInterfaces;
         }
 
-        if (ImplementsVoidRequest(requestType, compilation))
+        if (implementsVoidRequest && responseInterfaceCount > 0)
         {
             return DiagnosticDescriptors.ConflictingRequestInterfaces;
-        }
-
-        if (!IsPublicRequest(requestType))
-        {
-            return DiagnosticDescriptors.NonPublicRequest;
         }
 
         if (requestType.IsGenericType)
@@ -145,33 +171,59 @@ internal static class RequestDiscovery
             return DiagnosticDescriptors.GenericRequest;
         }
 
-        return requestType.ContainingType is not null ? DiagnosticDescriptors.NestedRequest : null;
+        if (!IsPubliclyAccessible(requestType))
+        {
+            return DiagnosticDescriptors.NonPublicRequest;
+        }
+
+        return null;
     }
 
-    private static bool ImplementsVoidRequest(INamedTypeSymbol requestType, Compilation compilation)
-    {
-        INamedTypeSymbol? voidRequestDefinition = compilation
-            .GetTypeByMetadataName(VoidRequestMetadataName);
-
-        return voidRequestDefinition is not null &&
-               requestType.AllInterfaces.Any(interfaceType => IsMatchingInterface(
-                   interfaceType,
-                   voidRequestDefinition));
-    }
-
-    private static bool IsPublicRequest(INamedTypeSymbol requestType)
-        => !requestType.IsFileLocal &&
-            requestType.DeclaredAccessibility == Accessibility.Public;
-
-    private static RequestDiscoveryResult CreateSuccess(
+    private static RequestDiscoveryResult? CreateSuccess(
         INamedTypeSymbol requestType,
-        ITypeSymbol responseType)
+        ITypeSymbol? responseType,
+        Compilation compilation)
     {
-        RequestModel request = new(
-            requestType.ToDisplayString(TypeDisplayFormat),
-            responseType.ToDisplayString(TypeDisplayFormat));
+        INamedTypeSymbol? handlerType = GetHandlerType(
+            requestType,
+            responseType,
+            compilation);
 
-        return RequestDiscoveryResult.Success(request);
+        if (handlerType is null || !TypeIdentity.IsSupported(handlerType))
+        {
+            return null;
+        }
+
+        string serviceIdentity = TypeIdentity.Create(handlerType, compilation);
+
+        Location location = requestType.Locations
+            .FirstOrDefault(static location => location.IsInSource) ?? Location.None;
+
+        RequestDescriptor request = new(
+            requestType.ToDisplayString(TypeDisplayFormat),
+            responseType?.ToDisplayString(TypeDisplayFormat),
+            serviceIdentity);
+
+        return RequestDiscoveryResult.Success(request, location);
+    }
+
+    private static INamedTypeSymbol? GetHandlerType(
+        INamedTypeSymbol requestType,
+        ITypeSymbol? responseType,
+        Compilation compilation)
+    {
+        if (responseType is null)
+        {
+            INamedTypeSymbol? handlerDefinition =
+                compilation.GetTypeByMetadataName(RequestHandlerMetadataName);
+
+            return handlerDefinition?.Construct(requestType);
+        }
+
+        INamedTypeSymbol? responseHandlerDefinition =
+            compilation.GetTypeByMetadataName(ResponseHandlerMetadataName);
+
+        return responseHandlerDefinition?.Construct(requestType, responseType);
     }
 
     private static RequestDiscoveryResult CreateFailure(
@@ -190,18 +242,21 @@ internal static class RequestDiscovery
     }
 
     private static Location GetDiagnosticLocation(SyntaxNode node)
-        => node is TypeDeclarationSyntax declaration
-            ? declaration.Identifier.GetLocation()
-            : node.GetLocation();
+    {
+        if (node is TypeDeclarationSyntax declaration)
+        {
+            return declaration.Identifier.GetLocation();
+        }
+
+        return node.GetLocation();
+    }
 
     private static bool IsPubliclyAccessible(ITypeSymbol type)
     {
         return type switch
         {
             IArrayTypeSymbol arrayType => IsPubliclyAccessible(arrayType.ElementType),
-
             INamedTypeSymbol namedType => IsPubliclyAccessibleNamedType(namedType),
-
             _ => type.TypeKind == TypeKind.Dynamic
         };
     }
@@ -216,21 +271,29 @@ internal static class RequestDiscovery
     }
 
     private static bool IsContainingTypePubliclyAccessible(INamedTypeSymbol type)
-        => type.ContainingType is null || IsPubliclyAccessible(type.ContainingType);
+    {
+        return type.ContainingType is null ||
+               IsPubliclyAccessible(type.ContainingType);
+    }
 
     private static bool ContainsErrorType(ITypeSymbol type)
     {
-        return type.TypeKind == TypeKind.Error || type switch
+        if (type.TypeKind == TypeKind.Error)
+        {
+            return true;
+        }
+
+        return type switch
         {
             IArrayTypeSymbol arrayType => ContainsErrorType(arrayType.ElementType),
-
             INamedTypeSymbol namedType => ContainsNamedTypeError(namedType),
-
             _ => false
         };
     }
 
     private static bool ContainsNamedTypeError(INamedTypeSymbol type)
-        => type.TypeArguments.Any(ContainsErrorType) ||
-          (type.ContainingType is not null && ContainsErrorType(type.ContainingType));
+    {
+        return type.TypeArguments.Any(ContainsErrorType) ||
+               (type.ContainingType is not null && ContainsErrorType(type.ContainingType));
+    }
 }

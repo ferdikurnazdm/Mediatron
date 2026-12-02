@@ -10,3 +10,5 @@ MED003 | Mediatron.SourceGenerators | Warning | Multiple response interfaces
 MED004 | Mediatron.SourceGenerators | Info | Generic request
 MED005 | Mediatron.SourceGenerators | Info | Nested request
 MED006 | Mediatron.SourceGenerators | Warning | Conflicting request interfaces
+MED007 | Mediatron.SourceGenerators | Error | Missing request handler
+MED008 | Mediatron.SourceGenerators | Error | Multiple request handlers

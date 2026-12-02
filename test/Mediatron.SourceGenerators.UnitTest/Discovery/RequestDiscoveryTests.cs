@@ -1,8 +1,9 @@
-﻿using FluentAssertions;
+﻿using System.Collections.Immutable;
+
+using FluentAssertions;
 
 using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
-using Mediatron.SourceGenerators.UnitTest.Helpers;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -11,603 +12,676 @@ namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
 public sealed class RequestDiscoveryTests
 {
-    [Theory]
-    [InlineData("public class")]
-    [InlineData("public sealed class")]
-    [InlineData("public record")]
-    [InlineData("public sealed record")]
-    [InlineData("public struct")]
-    [InlineData("public readonly struct")]
-    [InlineData("public record struct")]
-    [InlineData("public readonly record struct")]
-    public void Discover_PublicRequestWithResponse_ReturnsRequestModel(
-        string declaration)
+    [Fact]
+    public void IsCandidate_WhenNodeIsClassDeclaration_ReturnsTrue()
     {
         // Arrange
-        string source = $$"""
-            using Mediatron;
-
-            namespace Sample;
-
-            {{declaration}} CreateProductCommand : IRequest<int>
-            {
-            }
-            """;
+        SyntaxNode node = SyntaxFactory.ClassDeclaration("Request");
 
         // Act
-        var requests = DiscoverRequests(source);
+        bool result = RequestDiscovery.IsCandidate(node, CancellationToken.None);
 
         // Assert
-        _ = requests.Should().ContainSingle();
-
-        _ = requests[0].RequestType.Should()
-            .Be("global::Sample.CreateProductCommand");
-
-        _ = requests[0].ResponseType.Should().Be("int");
-    }
-
-    [Theory]
-    [InlineData("internal class")]
-    [InlineData("internal sealed class")]
-    [InlineData("internal record")]
-    [InlineData("internal struct")]
-    [InlineData("class")]
-    [InlineData("record")]
-    public void Discover_NonPublicRequest_ReturnsNoRequestModel(
-        string declaration)
-    {
-        // Arrange
-        string source = $$"""
-            using Mediatron;
-
-            namespace Sample;
-
-            {{declaration}} CreateProductCommand : IRequest<int>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
+        _ = result.Should().BeTrue();
     }
 
     [Fact]
-    public void Discover_AbstractRequest_ReturnsNoRequestModel()
+    public void IsCandidate_WhenNodeIsStructDeclaration_ReturnsTrue()
+    {
+        // Arrange
+        SyntaxNode node = SyntaxFactory.StructDeclaration("Request");
+
+        // Act
+        bool result = RequestDiscovery.IsCandidate(node, CancellationToken.None);
+
+        // Assert
+        _ = result.Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsCandidate_WhenNodeIsMethodDeclaration_ReturnsFalse()
+    {
+        // Arrange
+        SyntaxNode node = SyntaxFactory.MethodDeclaration(
+            SyntaxFactory.PredefinedType(SyntaxFactory.Token(SyntaxKind.VoidKeyword)),
+            "Execute");
+
+        // Act
+        bool result = RequestDiscovery.IsCandidate(node, CancellationToken.None);
+
+        // Assert
+        _ = result.Should().BeFalse();
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestHasNoResponse_ReturnsRequestDescriptor()
     {
         // Arrange
         const string source = """
             using Mediatron;
 
-            namespace Sample;
-
-            public abstract class ProductCommand : IRequest<int>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_OpenGenericRequest_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public class ProductQuery<T> : IRequest<T>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_NestedRequest_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public class Container
-            {
-                public sealed class ProductQuery : IRequest<int>
-                {
-                }
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_FileLocalRequest_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            file sealed class ProductQuery : IRequest<int>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_RequestInterface_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public interface IProductQuery : IRequest<int>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_VoidRequest_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
+            namespace Application;
 
             public sealed record DeleteProductCommand : IRequest;
             """;
 
         // Act
-        var requests = DiscoverRequests(source);
+        RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        _ = requests.Should().BeEmpty();
+        _ = result.Diagnostic.Should().BeNull();
+        _ = result.Request.Should().NotBeNull();
+
+        RequestDescriptor request = result.Request!;
+
+        _ = request.RequestType.Should().Be("global::Application.DeleteProductCommand");
+        _ = request.ResponseType.Should().BeNull();
+        _ = request.HasResponse.Should().BeFalse();
+        _ = request.ServiceIdentity.Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact]
-    public void Discover_Notification_ReturnsNoRequestModel()
+    public void DiscoverWithDiagnostics_WhenRequestHasResponse_ReturnsRequestDescriptor()
     {
         // Arrange
         const string source = """
             using Mediatron;
 
-            namespace Sample;
-
-            public sealed record ProductCreatedEvent : INotification;
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_UnrelatedType_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            namespace Sample;
-
-            public sealed class Product
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_DifferentRequestInterface_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            namespace Sample;
-
-            public interface IRequest<TResponse>
-            {
-            }
-
-            public sealed class ProductQuery : IRequest<int>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_MultipleResponseInterfaces_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed class ProductQuery
-                : IRequest<int>, IRequest<string>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_InheritedRequestInterface_ReturnsRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public abstract class BaseQuery : IRequest<int>
-            {
-            }
-
-            public sealed class ProductQuery : BaseQuery
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().ContainSingle();
-
-        _ = requests[0].RequestType.Should()
-            .Be("global::Sample.ProductQuery");
-
-        _ = requests[0].ResponseType.Should().Be("int");
-    }
-
-    [Fact]
-    public void Discover_CustomRequestInterface_ReturnsRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public interface IProductQuery : IRequest<int>
-            {
-            }
-
-            public sealed class ProductQuery : IProductQuery
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().ContainSingle();
-
-        _ = requests[0].RequestType.Should()
-            .Be("global::Sample.ProductQuery");
-
-        _ = requests[0].ResponseType.Should().Be("int");
-    }
-
-    [Theory]
-    [InlineData("int", "int")]
-    [InlineData("int?", "int?")]
-    [InlineData("bool", "bool")]
-    [InlineData("string", "string")]
-    [InlineData("string?", "string?")]
-    [InlineData("Guid", "global::System.Guid")]
-    [InlineData("ProductDto", "global::Sample.ProductDto")]
-    [InlineData("ProductDto?", "global::Sample.ProductDto?")]
-    [InlineData("ProductDto[]", "global::Sample.ProductDto[]")]
-    [InlineData("ProductDto?[]", "global::Sample.ProductDto?[]")]
-    [InlineData("ProductDto[]?", "global::Sample.ProductDto[]?")]
-    [InlineData(
-        "List<ProductDto>",
-        "global::System.Collections.Generic.List<global::Sample.ProductDto>")]
-    [InlineData(
-        "List<ProductDto?>",
-        "global::System.Collections.Generic.List<global::Sample.ProductDto?>")]
-    [InlineData(
-        "IEnumerable<ProductDto>",
-        "global::System.Collections.Generic.IEnumerable<global::Sample.ProductDto>")]
-    [InlineData(
-        "Dictionary<int, ProductDto>",
-        "global::System.Collections.Generic.Dictionary<int, global::Sample.ProductDto>")]
-    [InlineData(
-        "Result<ProductDto>",
-        "global::Sample.Result<global::Sample.ProductDto>")]
-    public void Discover_PublicResponseType_PreservesResponseType(
-        string responseType,
-        string expectedResponseType)
-    {
-        // Arrange
-        string source = $$"""
-            using System;
-            using System.Collections.Generic;
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed class ProductDto
-            {
-            }
-
-            public sealed class Result<T>
-            {
-            }
-
-            public sealed class ProductQuery
-                : IRequest<{{responseType}}>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().ContainSingle();
-
-        _ = requests[0].ResponseType.Should()
-            .Be(expectedResponseType);
-    }
-
-    [Theory]
-    [InlineData("InternalDto")]
-    [InlineData("InternalDto[]")]
-    [InlineData("List<InternalDto>")]
-    [InlineData("Dictionary<int, InternalDto>")]
-    [InlineData("Result<List<InternalDto>>")]
-    public void Discover_NonPublicResponseType_ReturnsNoRequestModel(
-        string responseType)
-    {
-        // Arrange
-        string source = $$"""
-            using System.Collections.Generic;
-            using Mediatron;
-
-            namespace Sample;
-
-            internal sealed class InternalDto
-            {
-            }
-
-            public sealed class Result<T>
-            {
-            }
-
-            public sealed class ProductQuery
-                : IRequest<{{responseType}}>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_PublicNestedResponse_ReturnsRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public class Container
-            {
-                public sealed class ProductDto
-                {
-                }
-            }
-
-            public sealed class ProductQuery
-                : IRequest<Container.ProductDto>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().ContainSingle();
-
-        _ = requests[0].ResponseType.Should()
-            .Be("global::Sample.Container.ProductDto");
-    }
-
-    [Fact]
-    public void Discover_PublicResponseInsideInternalType_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            internal class Container
-            {
-                public sealed class ProductDto
-                {
-                }
-            }
-
-            public sealed class ProductQuery
-                : IRequest<Container.ProductDto>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_UnresolvedResponseType_ReturnsNoRequestModel()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
-
-            public sealed class ProductQuery
-                : IRequest<MissingDto>
-            {
-            }
-            """;
-
-        // Act
-        var requests = DiscoverRequests(source);
-
-        // Assert
-        _ = requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Discover_MultipleValidRequests_ReturnsAllRequestModels()
-    {
-        // Arrange
-        const string source = """
-            using Mediatron;
-
-            namespace Sample;
+            namespace Application;
 
             public sealed record CreateProductCommand : IRequest<int>;
-
-            public sealed record UpdateProductCommand : IRequest<bool>;
-
-            public sealed record GetProductQuery : IRequest<string>;
-
-            public sealed record DeleteProductCommand : IRequest;
             """;
 
         // Act
-        var requests = DiscoverRequests(source);
+        RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        _ = requests.Should().HaveCount(3);
+        _ = result.Diagnostic.Should().BeNull();
+        _ = result.Request.Should().NotBeNull();
 
-        _ = requests.Should().Contain(
-            new RequestModel(
-                "global::Sample.CreateProductCommand",
-                "int"));
+        RequestDescriptor request = result.Request!;
 
-        _ = requests.Should().Contain(
-            new RequestModel(
-                "global::Sample.UpdateProductCommand",
-                "bool"));
-
-        _ = requests.Should().Contain(
-            new RequestModel(
-                "global::Sample.GetProductQuery",
-                "string"));
+        _ = request.RequestType.Should().Be("global::Application.CreateProductCommand");
+        _ = request.ResponseType.Should().Be("int");
+        _ = request.HasResponse.Should().BeTrue();
+        _ = request.ServiceIdentity.Should().NotBeNullOrWhiteSpace();
     }
 
-    private static RequestModel[] DiscoverRequests(string source)
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestHasCustomResponse_ReturnsResponseType()
     {
         // Arrange
-        var compilation =
-            CompilationHelper.CreateCompilation(source);
+        const string source = """
+            using Mediatron;
 
-        var generator = new DiscoveryTestGenerator();
+            namespace Application;
 
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            generators: new[] { generator.AsSourceGenerator() },
-            parseOptions: (CSharpParseOptions)
-                compilation.SyntaxTrees.Single().Options);
+            public sealed record ProductResponse(int Id);
+
+            public sealed record GetProductQuery : IRequest<ProductResponse>;
+            """;
 
         // Act
-        driver = driver.RunGenerators(compilation);
+        RequestDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        _ = driver.GetRunResult().Diagnostics.Should().BeEmpty();
-
-        return generator.Requests.ToArray();
+        _ = result.Request.Should().NotBeNull();
+        _ = result.Request!.ResponseType.Should().Be("global::Application.ProductResponse");
     }
 
-    private sealed class DiscoveryTestGenerator
-        : IIncrementalGenerator
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestHasGenericResponse_ReturnsGenericResponseType()
     {
-        public List<RequestModel> Requests { get; } = [];
+        // Arrange
+        const string source = """
+            using System.Collections.Generic;
+            using Mediatron;
 
-        public void Initialize(
-            IncrementalGeneratorInitializationContext context)
+            namespace Application;
+
+            public sealed record GetProductsQuery : IRequest<List<string>>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Request.Should().NotBeNull();
+
+        _ = result.Request!.ResponseType.Should()
+            .Be("global::System.Collections.Generic.List<string>");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenResponseIsNullable_PreservesNullableAnnotation()
+    {
+        // Arrange
+        const string source = """
+            #nullable enable
+
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record GetProductQuery : IRequest<string?>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Request.Should().NotBeNull();
+        _ = result.Request!.ResponseType.Should().Be("string?");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenGenericResponseContainsNullableType_PreservesNullableAnnotation()
+    {
+        // Arrange
+        const string source = """
+            #nullable enable
+
+            using System.Collections.Generic;
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record GetProductsQuery : IRequest<List<string?>>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Request.Should().NotBeNull();
+
+        _ = result.Request!.ResponseType.Should()
+            .Be("global::System.Collections.Generic.List<string?>");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenResponseIsNullableValueType_PreservesNullableType()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record GetProductIdQuery : IRequest<int?>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Request.Should().NotBeNull();
+        _ = result.Request!.ResponseType.Should().Be("int?");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenResponseIsArray_ReturnsArrayType()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record GetProductsQuery : IRequest<string[]>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Request.Should().NotBeNull();
+        _ = result.Request!.ResponseType.Should().Be("string[]");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestAndResponseArePublicNestedTypes_ReturnsDescriptor()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public static class GetProduct
+            {
+                public sealed record Query : IRequest<Response>;
+
+                public sealed record Response(int Id);
+            }
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Diagnostic.Should().BeNull();
+        _ = result.Request.Should().NotBeNull();
+
+        RequestDescriptor request = result.Request!;
+
+        _ = request.RequestType.Should().Be("global::Application.GetProduct.Query");
+        _ = request.ResponseType.Should().Be("global::Application.GetProduct.Response");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestIsRecordStruct_ReturnsDescriptor()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public readonly record struct ProductQuery(int Id) : IRequest<int>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Diagnostic.Should().BeNull();
+        _ = result.Request.Should().NotBeNull();
+        _ = result.Request!.RequestType.Should().Be("global::Application.ProductQuery");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestInheritsRequestInterface_ReturnsDescriptor()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public interface IProductQuery : IRequest<int>;
+
+            public sealed record ProductQuery : IProductQuery;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Diagnostic.Should().BeNull();
+        _ = result.Request.Should().NotBeNull();
+        _ = result.Request!.ResponseType.Should().Be("int");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestIsPartial_ReturnsSingleDescriptor()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed partial class ProductQuery : IRequest<int>
+            {
+            }
+
+            public sealed partial class ProductQuery
+            {
+                public int Id { get; init; }
+            }
+            """;
+
+        // Act
+        ImmutableArray<RequestDiscoveryResult> results = Discover(source);
+
+        // Assert
+        _ = results.Should().ContainSingle();
+        _ = results[0].Request.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("public sealed class Product { }")]
+    [InlineData("public abstract class ProductQuery : IRequest<int> { }")]
+    [InlineData("public interface IProductQuery : IRequest<int> { }")]
+    [InlineData("public enum ProductStatus { Active }")]
+    public void DiscoverWithDiagnostics_WhenTypeIsNotSupportedRequest_ReturnsNoResult(
+        string declaration)
+    {
+        // Arrange
+        string source = $$"""
+            using Mediatron;
+
+            namespace Application;
+
+            {{declaration}}
+            """;
+
+        // Act
+        ImmutableArray<RequestDiscoveryResult> results = Discover(source);
+
+        // Assert
+        _ = results.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("internal sealed record ProductQuery : IRequest<int>;")]
+    [InlineData("internal sealed record ProductCommand : IRequest;")]
+    [InlineData("file sealed record ProductQuery : IRequest<int>;")]
+    public void DiscoverWithDiagnostics_WhenRequestIsNotPublic_ReportsMED001(
+        string declaration)
+    {
+        // Arrange
+        string source = $$"""
+            using Mediatron;
+
+            namespace Application;
+
+            {{declaration}}
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenNestedRequestHasInternalContainer_ReportsMED001()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            internal static class GetProduct
+            {
+                public sealed record Query : IRequest<int>;
+            }
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenNestedRequestIsPrivate_ReportsMED001()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public static class GetProduct
+            {
+                private sealed record Query : IRequest<int>;
+            }
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED001", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenResponseIsInternal_ReportsMED002()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            internal sealed record ProductResponse;
+
+            public sealed record ProductQuery : IRequest<ProductResponse>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED002", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenGenericResponseContainsInternalType_ReportsMED002()
+    {
+        // Arrange
+        const string source = """
+            using System.Collections.Generic;
+            using Mediatron;
+
+            namespace Application;
+
+            internal sealed record ProductResponse;
+
+            public sealed record ProductQuery : IRequest<List<ProductResponse>>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED002", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestImplementsMultipleResponseInterfaces_ReportsMED003()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record ProductQuery : IRequest<int>, IRequest<string>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED003", DiagnosticSeverity.Warning);
+    }
+
+    [Theory]
+    [InlineData("public sealed record ProductQuery<T> : IRequest<T>;")]
+    [InlineData("public sealed record ProductCommand<T> : IRequest;")]
+    public void DiscoverWithDiagnostics_WhenRequestIsGeneric_ReportsMED004(
+        string declaration)
+    {
+        // Arrange
+        string source = $$"""
+            using Mediatron;
+
+            namespace Application;
+
+            {{declaration}}
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED004", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenNestedRequestHasGenericContainer_ReportsMED004()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public class Container<T>
+            {
+                public sealed record Query : IRequest<int>;
+            }
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED004", DiagnosticSeverity.Info);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestHasConflictingInterfaces_ReportsMED006()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record ProductQuery : IRequest, IRequest<int>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        AssertDiagnostic(result, "MED006", DiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenResponseContainsErrorType_ReturnsNoResult()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record ProductQuery : IRequest<MissingResponse>;
+            """;
+
+        // Act
+        ImmutableArray<RequestDiscoveryResult> results = Discover(source);
+
+        // Assert
+        _ = results.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenRequestIsValid_PreservesSourceLocation()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            public sealed record ProductQuery : IRequest<int>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Location.IsInSource.Should().BeTrue();
+        _ = result.Location.GetLineSpan().Path.Should().Be("Request.cs");
+
+        string identifier = source.Substring(
+            result.Location.SourceSpan.Start,
+            result.Location.SourceSpan.Length);
+
+        _ = identifier.Should().Be("ProductQuery");
+    }
+
+    [Fact]
+    public void DiscoverWithDiagnostics_WhenDiagnosticIsReported_PreservesIdentifierLocation()
+    {
+        // Arrange
+        const string source = """
+            using Mediatron;
+
+            namespace Application;
+
+            internal sealed record ProductQuery : IRequest<int>;
+            """;
+
+        // Act
+        RequestDiscoveryResult result = DiscoverSingle(source);
+
+        // Assert
+        _ = result.Diagnostic.Should().NotBeNull();
+
+        Location location = result.Diagnostic!.Location;
+
+        _ = location.IsInSource.Should().BeTrue();
+
+        string identifier = source.Substring(
+            location.SourceSpan.Start,
+            location.SourceSpan.Length);
+
+        _ = identifier.Should().Be("ProductQuery");
+    }
+
+    private static void AssertDiagnostic(
+        RequestDiscoveryResult result,
+        string diagnosticId,
+        DiagnosticSeverity severity)
+    {
+        _ = result.Request.Should().BeNull();
+        _ = result.Diagnostic.Should().NotBeNull();
+        _ = result.Diagnostic!.Id.Should().Be(diagnosticId);
+        _ = result.Diagnostic.Severity.Should().Be(severity);
+    }
+
+    private static RequestDiscoveryResult DiscoverSingle(string source) => Discover(source).Single();
+
+    private static ImmutableArray<RequestDiscoveryResult> Discover(string source)
+    {
+        CSharpCompilation compilation = DiscoveryCompilationFactory.Create(source, "Request.cs");
+
+        RequestDiscoveryTestGenerator generator = new();
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            generator.AsSourceGenerator());
+
+        driver = driver.RunGenerators(compilation);
+
+        GeneratorDriverRunResult runResult = driver.GetRunResult();
+
+        _ = runResult.Results.Should().ContainSingle();
+        _ = runResult.Results[0].Exception.Should().BeNull();
+
+        return generator.Results.ToImmutableArray();
+    }
+
+    private sealed class RequestDiscoveryTestGenerator : IIncrementalGenerator
+    {
+        public List<RequestDiscoveryResult> Results { get; } = [];
+
+        public void Initialize(IncrementalGeneratorInitializationContext context)
         {
-            var requests = context.SyntaxProvider
+            IncrementalValuesProvider<RequestDiscoveryResult?> results = context.SyntaxProvider
                 .CreateSyntaxProvider(
-                    predicate: RequestDiscovery.IsCandidate,
-                    transform: RequestDiscovery.Discover)
-                .Where(static request => request is not null)
-                .Select(static (request, _) => request!)
-                .Collect();
+                    RequestDiscovery.IsCandidate,
+                    RequestDiscovery.DiscoverWithDiagnostics);
 
             context.RegisterSourceOutput(
-                requests,
-                (_, models) => Requests.AddRange(models));
+                results,
+                (_, result) =>
+                {
+                    if (result is not null)
+                    {
+                        Results.Add(result);
+                    }
+                });
         }
     }
 }

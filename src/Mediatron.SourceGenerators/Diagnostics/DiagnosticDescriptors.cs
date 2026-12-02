@@ -56,4 +56,20 @@ internal static class DiagnosticDescriptors
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor MissingRequestHandler = new(
+        id: "MED007",
+        title: "Request handler not found",
+        messageFormat: "No handler found for request '{0}'",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor MultipleRequestHandlers = new(
+        id: "MED008",
+        title: "Multiple request handlers found",
+        messageFormat: "Multiple handlers found for request '{0}': {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

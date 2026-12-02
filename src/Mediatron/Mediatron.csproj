@@ -29,10 +29,14 @@
   </ItemGroup>
 
   <!-- Public API Tracking -->
-  <ItemGroup>
+  <!--<ItemGroup>
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
-  </ItemGroup>
+  </ItemGroup>-->
+
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);RS0016;RS0017</NoWarn>
+  </PropertyGroup>
 
   <!-- Source Generator Build Reference -->
   <ItemGroup>

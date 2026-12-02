@@ -5,5 +5,6 @@ internal sealed class NotificationCancellationTestHandler
 {
     public async Task Handle(
         NotificationCancellationTestEvent notification,
-        CancellationToken cancellationToken) => await Task.Delay(Timeout.Infinite, cancellationToken);
+        CancellationToken cancellationToken)
+            => await Task.Delay(Timeout.Infinite, cancellationToken);
 }

@@ -4,6 +4,58 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-03
+
+## Added
+- Fully source-generated mediator architecture powered by Roslyn's IIncrementalGenerator.
+- Strongly typed IMediator and Mediator implementations generated at compile time.
+- Strongly typed SendAsync() methods for requests with and without response values.
+- Strongly typed PublishAsync() methods for notifications.
+- Support for public nested request and notification types.
+- Support for public and internal handler implementations.
+- Compile-time request handler discovery, matching, and uniqueness validation.
+- Compile-time notification handler discovery and registration.
+- Sequential notification publishing with zero, one, or multiple handlers.
+- Dedicated PipelineExecutor for runtime pipeline execution.
+- Compile-time discovery and automatic registration of open and closed generic pipeline behaviors.
+- Support for constrained generic pipeline behaviors.
+- Deterministic pipeline execution based on dependency injection registration order.
+- Runtime validation for missing or multiple request handlers.
+- New compile-time diagnostics (MED007–MED012) for invalid handler configurations and unsupported notification and pipeline behavior declarations.
+- Comprehensive unit, integration, runtime, cross-assembly, and incremental generator tests.
+
+## Changed
+- Breaking Change: Replaced the previous runtime-based mediator architecture with source-generated mediator implementations.
+- Breaking Change: Replaced assembly-based AddMediatron(Assembly) registration with the generated parameterless AddMediatron() extension method.
+- Breaking Change: Replaced generic dispatch methods and generated extensions with strongly typed mediator instance methods.
+- Breaking Change: Unsupported request and notification declarations now produce compile-time errors instead of informational diagnostics or warnings.
+- Moved request, notification, and pipeline behavior discovery to compile time.
+- Introduced automatic scoped dependency injection registrations for the mediator, handlers, and pipeline behaviors.
+- Preserved direct handler dispatch when no pipeline behaviors are discovered.
+- Preserved existing request, notification, pipeline behavior, and request handler delegate contracts.
+- Separated request, notification, and pipeline behavior discovery into independent incremental generation pipelines.
+- Introduced compact, deterministic generated source hint names with SHA-256-based collision protection.
+- Improved incremental generation efficiency, code quality, readability, and maintainability.
+- Refactored the sample application to demonstrate request mediation, notification publishing, validation, performance measurement, and cancellation through a product CRUD workflow.
+- Updated public API declarations and analyzer release tracking records.
+- Simplified the README and moved detailed documentation to the GitHub Wiki.
+
+## Fixed
+- Resolved case-insensitive naming conflicts between generated source files.
+- Resolved Visual Studio navigation issues affecting generated notification documents.
+- Improved handling of duplicate handler registrations.
+- Improved compatibility with nested types and complex response types.
+- Resolved reported SonarQube code quality issues.
+
+## Removed
+- Runtime assembly scanning for mediator component discovery.
+- Reflection-based mediator dispatch.
+- Previous generic runtime dispatch methods.
+- Previous assembly-specific generated extension classes.
+- Runtime registration methods requiring assembly arguments.
+- Obsolete diagnostic rule MED005, as nested request types are now supported.
+- Obsolete implementations, redundant code, and temporary development artifacts.
+
 ## [2.0.0] - 2026-12-01
 
 ## Added
@@ -85,6 +137,7 @@ All notable changes to this project will be documented in this file.
 
 
 [unreleased]: https://github.com/ferdikurnazdm/Mediatron/
+[3.0.0]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v3.0.0
 [2.0.0]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v2.0.0
 [1.1.1]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v1.1.1
 [1.0.1]: https://github.com/ferdikurnazdm/Mediatron/releases/tag/v1.0.1

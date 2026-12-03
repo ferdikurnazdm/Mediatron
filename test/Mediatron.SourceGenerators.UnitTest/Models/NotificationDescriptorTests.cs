@@ -1,7 +1,4 @@
-﻿
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Models;
+﻿using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Models;
 
@@ -12,6 +9,7 @@ public sealed class NotificationDescriptorTests
     {
         // Arrange
         const string notificationType = "global::Application.ProductCreatedEvent";
+
         const string serviceIdentity = "ProductCreatedEventHandlerIdentity";
 
         // Act
@@ -21,6 +19,7 @@ public sealed class NotificationDescriptorTests
 
         // Assert
         _ = descriptor.NotificationType.Should().Be(notificationType);
+
         _ = descriptor.ServiceIdentity.Should().Be(serviceIdentity);
     }
 
@@ -28,8 +27,13 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenDescriptorsAreIdentical_ReturnsTrue()
     {
         // Arrange
-        NotificationDescriptor first = new("Notification", "Identity");
-        NotificationDescriptor second = new("Notification", "Identity");
+        NotificationDescriptor first = new(
+            "Notification",
+            "Identity");
+
+        NotificationDescriptor second = new(
+            "Notification",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -42,8 +46,13 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenNotificationTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationDescriptor first = new("FirstNotification", "Identity");
-        NotificationDescriptor second = new("SecondNotification", "Identity");
+        NotificationDescriptor first = new(
+            "FirstNotification",
+            "Identity");
+
+        NotificationDescriptor second = new(
+            "SecondNotification",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -56,8 +65,13 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenServiceIdentitiesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationDescriptor first = new("Notification", "FirstIdentity");
-        NotificationDescriptor second = new("Notification", "SecondIdentity");
+        NotificationDescriptor first = new(
+            "Notification",
+            "FirstIdentity");
+
+        NotificationDescriptor second = new(
+            "Notification",
+            "SecondIdentity");
 
         // Act
         bool result = first.Equals(second);
@@ -70,8 +84,13 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenNotificationTypesDifferOnlyByCase_ReturnsFalse()
     {
         // Arrange
-        NotificationDescriptor first = new("Notification", "Identity");
-        NotificationDescriptor second = new("notification", "Identity");
+        NotificationDescriptor first = new(
+            "Notification",
+            "Identity");
+
+        NotificationDescriptor second = new(
+            "notification",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -84,8 +103,13 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenServiceIdentitiesDifferOnlyByCase_ReturnsFalse()
     {
         // Arrange
-        NotificationDescriptor first = new("Notification", "Identity");
-        NotificationDescriptor second = new("Notification", "identity");
+        NotificationDescriptor first = new(
+            "Notification",
+            "Identity");
+
+        NotificationDescriptor second = new(
+            "Notification",
+            "identity");
 
         // Act
         bool result = first.Equals(second);
@@ -98,7 +122,9 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenOtherDescriptorIsNull_ReturnsFalse()
     {
         // Arrange
-        NotificationDescriptor descriptor = new("Notification", "Identity");
+        NotificationDescriptor descriptor = new(
+            "Notification",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(null);
@@ -111,7 +137,9 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenComparedWithSameInstance_ReturnsTrue()
     {
         // Arrange
-        NotificationDescriptor descriptor = new("Notification", "Identity");
+        NotificationDescriptor descriptor = new(
+            "Notification",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(descriptor);
@@ -124,8 +152,13 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenComparedWithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        NotificationDescriptor descriptor = new("Notification", "Identity");
-        object other = new NotificationDescriptor("Notification", "Identity");
+        NotificationDescriptor descriptor = new(
+            "Notification",
+            "Identity");
+
+        object other = new NotificationDescriptor(
+            "Notification",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(other);
@@ -138,7 +171,10 @@ public sealed class NotificationDescriptorTests
     public void Equals_WhenComparedWithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        NotificationDescriptor descriptor = new("Notification", "Identity");
+        NotificationDescriptor descriptor = new(
+            "Notification",
+            "Identity");
+
         object other = new();
 
         // Act
@@ -152,11 +188,17 @@ public sealed class NotificationDescriptorTests
     public void GetHashCode_WhenDescriptorsAreEqual_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationDescriptor first = new("Notification", "Identity");
-        NotificationDescriptor second = new("Notification", "Identity");
+        NotificationDescriptor first = new(
+            "Notification",
+            "Identity");
+
+        NotificationDescriptor second = new(
+            "Notification",
+            "Identity");
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -167,10 +209,13 @@ public sealed class NotificationDescriptorTests
     public void GetHashCode_WhenCalledMultipleTimes_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationDescriptor descriptor = new("Notification", "Identity");
+        NotificationDescriptor descriptor = new(
+            "Notification",
+            "Identity");
 
         // Act
         int firstHashCode = descriptor.GetHashCode();
+
         int secondHashCode = descriptor.GetHashCode();
 
         // Assert

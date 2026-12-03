@@ -1,24 +1,25 @@
-﻿using FluentAssertions;
-
-using Mediatron.SourceGenerators.Binding;
+﻿using Mediatron.SourceGenerators.Binding;
 using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Binding;
 
-public sealed class RequestHandlerBinderPairTests
+public sealed partial class RequestHandlerBinderPairTests
 {
     [Fact]
     public void Constructor_WhenCalled_InitializesProperties()
     {
         // Arrange
         RequestDescriptor request = CreateRequest();
+
         RequestHandlerDescriptor handler = CreateHandler();
 
         // Act
-        RequestHandlerBinderPair pair = new(request, handler);
+        RequestHandlerBinderPair pair =
+            new(request, handler);
 
         // Assert
         _ = pair.Request.Should().BeSameAs(request);
+
         _ = pair.Handler.Should().BeSameAs(handler);
     }
 
@@ -27,6 +28,7 @@ public sealed class RequestHandlerBinderPairTests
     {
         // Arrange
         RequestHandlerBinderPair first = CreatePair();
+
         RequestHandlerBinderPair second = CreatePair();
 
         // Act
@@ -40,13 +42,25 @@ public sealed class RequestHandlerBinderPairTests
     public void Equals_WhenRequestsAreDifferent_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor firstRequest = new("FirstRequest", "Response", "Identity");
-        RequestDescriptor secondRequest = new("SecondRequest", "Response", "Identity");
+        RequestDescriptor firstRequest =
+            new(
+                "FirstRequest",
+                "Response",
+                "Identity");
+
+        RequestDescriptor secondRequest =
+            new(
+                "SecondRequest",
+                "Response",
+                "Identity");
 
         RequestHandlerDescriptor handler = CreateHandler();
 
-        RequestHandlerBinderPair first = new(firstRequest, handler);
-        RequestHandlerBinderPair second = new(secondRequest, handler);
+        RequestHandlerBinderPair first =
+            new(firstRequest, handler);
+
+        RequestHandlerBinderPair second =
+            new(secondRequest, handler);
 
         // Act
         bool result = first.Equals(second);
@@ -61,11 +75,23 @@ public sealed class RequestHandlerBinderPairTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor firstHandler = new("Service", "FirstHandler", "Identity");
-        RequestHandlerDescriptor secondHandler = new("Service", "SecondHandler", "Identity");
+        RequestHandlerDescriptor firstHandler =
+            new(
+                "Service",
+                "FirstHandler",
+                "Identity");
 
-        RequestHandlerBinderPair first = new(request, firstHandler);
-        RequestHandlerBinderPair second = new(request, secondHandler);
+        RequestHandlerDescriptor secondHandler =
+            new(
+                "Service",
+                "SecondHandler",
+                "Identity");
+
+        RequestHandlerBinderPair first =
+            new(request, firstHandler);
+
+        RequestHandlerBinderPair second =
+            new(request, secondHandler);
 
         // Act
         bool result = first.Equals(second);
@@ -105,6 +131,7 @@ public sealed class RequestHandlerBinderPairTests
     {
         // Arrange
         RequestHandlerBinderPair pair = CreatePair();
+
         object other = CreatePair();
 
         // Act
@@ -119,6 +146,7 @@ public sealed class RequestHandlerBinderPairTests
     {
         // Arrange
         RequestHandlerBinderPair pair = CreatePair();
+
         object other = new();
 
         // Act
@@ -133,10 +161,12 @@ public sealed class RequestHandlerBinderPairTests
     {
         // Arrange
         RequestHandlerBinderPair first = CreatePair();
+
         RequestHandlerBinderPair second = CreatePair();
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -151,32 +181,12 @@ public sealed class RequestHandlerBinderPairTests
 
         // Act
         int firstHashCode = pair.GetHashCode();
+
         int secondHashCode = pair.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
     }
 
-    private static RequestDescriptor CreateRequest()
-    {
-        return new RequestDescriptor(
-            "Request",
-            "Response",
-            "Identity");
-    }
 
-    private static RequestHandlerDescriptor CreateHandler()
-    {
-        return new RequestHandlerDescriptor(
-            "Service",
-            "Handler",
-            "Identity");
-    }
-
-    private static RequestHandlerBinderPair CreatePair()
-    {
-        return new RequestHandlerBinderPair(
-            CreateRequest(),
-            CreateHandler());
-    }
 }

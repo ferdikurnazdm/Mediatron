@@ -1,95 +1,7 @@
-﻿
-using System.Collections.Immutable;
+﻿namespace Mediatron.SourceGenerators.UnitTest.Pipeline;
 
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.UnitTest.Discovery;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-
-namespace Mediatron.SourceGenerators.UnitTest;
-
-public sealed class MediatorGeneratorPipelineIncrementalTests
+public sealed partial class MediatorGeneratorPipelineIncrementalTests
 {
-    private const string ApplicationSource = """
-        using Mediatron;
-        using System.Threading;
-        using System.Threading.Tasks;
-
-        namespace Application;
-
-        public sealed record CreateCommand : IRequest<int>;
-
-        public sealed record DeleteCommand : IRequest;
-
-        public sealed record ProductCreatedEvent : INotification;
-
-        internal sealed class CreateCommandHandler
-            : IRequestHandler<CreateCommand, int>
-        {
-            public Task<int> Handle(
-                CreateCommand request,
-                CancellationToken cancellationToken)
-            {
-                return Task.FromResult(42);
-            }
-        }
-
-        internal sealed class DeleteCommandHandler
-            : IRequestHandler<DeleteCommand>
-        {
-            public Task Handle(
-                DeleteCommand request,
-                CancellationToken cancellationToken)
-            {
-                return Task.CompletedTask;
-            }
-        }
-        """;
-
-    private const string FirstBehaviorSource = """
-        using Mediatron;
-        using System.Threading;
-        using System.Threading.Tasks;
-
-        namespace Application;
-
-        internal sealed class LoggingBehavior<TRequest, TResponse>
-            : IPipelineBehavior<TRequest, TResponse>
-            where TRequest : IRequest<TResponse>
-        {
-            public Task<TResponse> Handle(
-                TRequest request,
-                RequestHandlerDelegate<TResponse> next,
-                CancellationToken cancellationToken)
-            {
-                return next();
-            }
-        }
-        """;
-
-    private const string SecondBehaviorSource = """
-        using Mediatron;
-        using System.Threading;
-        using System.Threading.Tasks;
-
-        namespace Application;
-
-        internal sealed class ValidationBehavior<TRequest, TResponse>
-            : IPipelineBehavior<TRequest, TResponse>
-            where TRequest : IRequest<TResponse>
-        {
-            public Task<TResponse> Handle(
-                TRequest request,
-                RequestHandlerDelegate<TResponse> next,
-                CancellationToken cancellationToken)
-            {
-                return next();
-            }
-        }
-        """;
-
     [Fact]
     public void Generate_WhenFirstBehaviorIsAdded_EnablesPipelineDispatch()
     {
@@ -102,7 +14,9 @@ public sealed class MediatorGeneratorPipelineIncrementalTests
 
         GeneratorDriverRunResult firstResult = driver.GetRunResult();
 
-        SyntaxTree behaviorTree = Parse(FirstBehaviorSource, "LoggingBehavior.cs");
+        SyntaxTree behaviorTree = Parse(
+            FirstBehaviorSource,
+            "LoggingBehavior.cs");
 
         compilation = compilation.AddSyntaxTrees(behaviorTree);
 
@@ -113,6 +27,7 @@ public sealed class MediatorGeneratorPipelineIncrementalTests
 
         // Assert
         _ = GetHasBehaviors(firstResult).Should().BeFalse();
+
         _ = GetHasBehaviors(secondResult).Should().BeTrue();
 
         _ = GetRequestSource(firstResult).Should().Contain(
@@ -162,6 +77,7 @@ public sealed class MediatorGeneratorPipelineIncrementalTests
 
         // Assert
         _ = GetHasBehaviors(firstResult).Should().BeTrue();
+
         _ = GetHasBehaviors(secondResult).Should().BeTrue();
 
         _ = GetRequestSource(secondResult).Should().Be(
@@ -218,7 +134,9 @@ public sealed class MediatorGeneratorPipelineIncrementalTests
 
         AssertHasBehaviorsUnchanged(secondResult);
 
-        AssertStepUnchanged(secondResult, "ValidatedBehaviors");
+        AssertStepUnchanged(
+            secondResult,
+            "ValidatedBehaviors");
     }
 
     [Fact]
@@ -349,6 +267,7 @@ public sealed class MediatorGeneratorPipelineIncrementalTests
 
         // Assert
         _ = GetHasBehaviors(firstResult).Should().BeTrue();
+
         _ = GetHasBehaviors(secondResult).Should().BeFalse();
 
         _ = GetRequestSource(secondResult).Should().Contain(
@@ -473,179 +392,5 @@ public sealed class MediatorGeneratorPipelineIncrementalTests
         AssertStepCached(secondResult, "ValidatedBehaviors");
 
         AssertStepCached(secondResult, "HasBehaviors");
-    }
-
-    private static CSharpCompilation CreateCompilation()
-    {
-        return DiscoveryCompilationFactory.Create(
-            ApplicationSource,
-            "Application.cs");
-    }
-
-    private static SyntaxTree Parse(string source, string path)
-    {
-        CSharpCompilation compilation = CreateCompilation();
-
-        CSharpParseOptions parseOptions =
-            (CSharpParseOptions)compilation.SyntaxTrees.First().Options;
-
-        return CSharpSyntaxTree.ParseText(
-            source,
-            parseOptions,
-            path,
-            cancellationToken: TestContext.Current.CancellationToken);
-    }
-
-    private static GeneratorDriver CreateDriver()
-    {
-        CSharpCompilation compilation = CreateCompilation();
-
-        CSharpParseOptions parseOptions =
-            (CSharpParseOptions)compilation.SyntaxTrees.First().Options;
-
-        return CSharpGeneratorDriver.Create(
-            generators: [new MediatorGenerator().AsSourceGenerator()],
-            parseOptions: parseOptions,
-            driverOptions: new GeneratorDriverOptions(
-                disabledOutputs: IncrementalGeneratorOutputKind.None,
-                trackIncrementalGeneratorSteps: true));
-    }
-
-    private static GeneratorDriver RunGenerator(
-        GeneratorDriver driver,
-        CSharpCompilation compilation)
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
-        ImmutableArray<Diagnostic> compilationErrors = compilation
-            .GetDiagnostics(cancellationToken)
-            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToImmutableArray();
-
-        _ = compilationErrors.Should().BeEmpty();
-
-        driver = driver.RunGenerators(compilation, cancellationToken);
-
-        _ = driver.GetRunResult().Diagnostics.Should().BeEmpty();
-
-        return driver;
-    }
-
-    private static string GetRequestSource(GeneratorDriverRunResult result)
-    {
-        return string.Join(
-            "\n",
-            GetGeneratedSources(result)
-                .Where(source => source.HintName != "Mediator.g.cs")
-                .Where(source => source.HintName.StartsWith(
-                    "Mediator.",
-                    StringComparison.Ordinal))
-                .Where(source => !source.HintName.StartsWith(
-                    "Mediator.Notification.",
-                    StringComparison.Ordinal))
-                .Select(source => source.SourceText.ToString()));
-    }
-
-    private static string GetNotificationSource(GeneratorDriverRunResult result)
-    {
-        return GetGeneratedSources(result)
-            .Single(source => source.HintName.StartsWith(
-                "Mediator.Notification.",
-                StringComparison.Ordinal))
-            .SourceText.ToString();
-    }
-
-    private static string GetMediatorSource(GeneratorDriverRunResult result)
-    {
-        return GetGeneratedSources(result)
-            .Single(source => source.HintName == "Mediator.g.cs")
-            .SourceText.ToString();
-    }
-
-    private static string GetDependencyInjectionSource(GeneratorDriverRunResult result)
-    {
-        return GetGeneratedSources(result)
-            .Single(source => source.HintName == "ServiceCollectionExtensions.g.cs")
-            .SourceText.ToString();
-    }
-
-    private static string GetCombinedSource(GeneratorDriverRunResult result)
-    {
-        return string.Join(
-            "\n",
-            GetGeneratedSources(result)
-                .Select(source => source.SourceText.ToString()));
-    }
-
-    private static IEnumerable<GeneratedSourceResult> GetGeneratedSources(
-        GeneratorDriverRunResult result)
-    {
-        return result.Results
-            .SelectMany(generatorResult => generatorResult.GeneratedSources)
-            .OrderBy(source => source.HintName, StringComparer.Ordinal);
-    }
-
-    private static bool GetHasBehaviors(GeneratorDriverRunResult result)
-    {
-        ImmutableArray<IncrementalGeneratorRunStep> steps = result.Results
-            .Single()
-            .TrackedSteps["HasBehaviors"];
-
-        object value = steps
-            .SelectMany(step => step.Outputs)
-            .Single()
-            .Value;
-
-        return (bool)value;
-    }
-
-    private static void AssertHasBehaviorsModified(GeneratorDriverRunResult result)
-    {
-        ImmutableArray<IncrementalStepRunReason> reasons =
-            GetStepReasons(result, "HasBehaviors");
-
-        _ = reasons.Should().ContainSingle().Which.Should().Be(
-            IncrementalStepRunReason.Modified);
-    }
-
-    private static void AssertHasBehaviorsUnchanged(GeneratorDriverRunResult result) => AssertStepUnchanged(result, "HasBehaviors");
-
-    private static void AssertStepUnchanged(
-        GeneratorDriverRunResult result,
-        string trackingName)
-    {
-        ImmutableArray<IncrementalStepRunReason> reasons =
-            GetStepReasons(result, trackingName);
-
-        _ = reasons.Should().NotBeEmpty();
-
-        _ = reasons.Should().OnlyContain(reason =>
-            reason == IncrementalStepRunReason.Cached ||
-            reason == IncrementalStepRunReason.Unchanged);
-    }
-
-    private static void AssertStepCached(
-        GeneratorDriverRunResult result,
-        string trackingName)
-    {
-        ImmutableArray<IncrementalStepRunReason> reasons =
-            GetStepReasons(result, trackingName);
-
-        _ = reasons.Should().NotBeEmpty();
-
-        _ = reasons.Should().OnlyContain(reason =>
-            reason == IncrementalStepRunReason.Cached);
-    }
-
-    private static ImmutableArray<IncrementalStepRunReason> GetStepReasons(
-        GeneratorDriverRunResult result,
-        string trackingName)
-    {
-        return result.Results
-            .Single()
-            .TrackedSteps[trackingName]
-            .SelectMany(step => step.Outputs)
-            .Select(output => output.Reason)
-            .ToImmutableArray();
     }
 }

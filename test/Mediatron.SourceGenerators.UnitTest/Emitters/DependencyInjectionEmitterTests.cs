@@ -1,20 +1,11 @@
-using System.Collections.Immutable;
-
-using FluentAssertions;
-
 using Mediatron.SourceGenerators.Binding;
 using Mediatron.SourceGenerators.Emitters;
 using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Emitters;
 
-public sealed class DependencyInjectionEmitterTests
+public sealed partial class DependencyInjectionEmitterTests
 {
-    private static readonly string[] _globalApplicationHandlerSeparator = new[] { "global::Application.Handler>" };
-
-    private static readonly string[] _globalApplicationSharedHandlerSeparator = new[] { "global::Application.SharedHandler>" };
-
-
     [Fact]
     public void Emit_WhenCalled_RegistersScopedMediator()
     {
@@ -25,22 +16,30 @@ public sealed class DependencyInjectionEmitterTests
         string source = DependencyInjectionEmitter.Emit(pairs);
 
         // Assert
-        _ = source.Should().Contain("services.AddScoped<IMediator, Mediator>();");
-        _ = source.Should().Contain("AddMediatron(this IServiceCollection services)");
-        _ = source.Should().Contain("return services;");
+        _ = source.Should().Contain(
+            "services.AddScoped<IMediator, Mediator>();");
+
+        _ = source.Should().Contain(
+            "AddMediatron(this IServiceCollection services)");
+
+        _ = source.Should().Contain(
+            "return services;");
     }
 
     [Fact]
     public void Emit_WhenPairIsProvided_RegistersScopedHandler()
     {
         // Arrange
-        RequestHandlerBinderPair pair = CreatePair("Query", "Handler");
+        RequestHandlerBinderPair pair =
+            CreatePair("Query", "Handler");
 
         // Act
-        string source = DependencyInjectionEmitter.Emit(new[] { pair });
+        string source = DependencyInjectionEmitter
+            .Emit(new[] { pair });
 
         // Assert
         string compact = string.Concat(source.Where(character => !char.IsWhiteSpace(character)));
+
         _ = compact.Should().Contain("services.AddScoped<global::Mediatron.IRequestHandler<" +
             "global::Application.Query,int>,global::Application.Handler>();");
     }
@@ -49,12 +48,15 @@ public sealed class DependencyInjectionEmitterTests
     public void Emit_WhenPairsAreDuplicated_RegistersHandlerOnce()
     {
         // Arrange
-        RequestHandlerBinderPair first = CreatePair("Query", "Handler");
+        RequestHandlerBinderPair first =
+            CreatePair("Query", "Handler");
 
-        RequestHandlerBinderPair second = CreatePair("Query", "Handler");
+        RequestHandlerBinderPair second =
+            CreatePair("Query", "Handler");
 
         // Act
-        string source = DependencyInjectionEmitter.Emit(new[] { first, second });
+        string source = DependencyInjectionEmitter
+            .Emit(new[] { first, second });
 
         // Assert
         _ = source.Split(
@@ -67,12 +69,18 @@ public sealed class DependencyInjectionEmitterTests
     public void Emit_WhenPairOrderChanges_ReturnsIdenticalSource()
     {
         // Arrange
-        RequestHandlerBinderPair first = CreatePair("FirstQuery", "FirstHandler");
-        RequestHandlerBinderPair second = CreatePair("SecondQuery", "SecondHandler");
+        RequestHandlerBinderPair first =
+            CreatePair("FirstQuery", "FirstHandler");
+
+        RequestHandlerBinderPair second =
+            CreatePair("SecondQuery", "SecondHandler");
 
         // Act
-        string firstSource = DependencyInjectionEmitter.Emit(new[] { first, second });
-        string secondSource = DependencyInjectionEmitter.Emit(new[] { second, first });
+        string firstSource = DependencyInjectionEmitter
+            .Emit(new[] { first, second });
+
+        string secondSource = DependencyInjectionEmitter
+            .Emit(new[] { second, first });
 
         // Assert
         _ = firstSource.Should().Be(secondSource);
@@ -82,15 +90,21 @@ public sealed class DependencyInjectionEmitterTests
     public void Emit_WhenHandlerHandlesTwoRequests_RegistersBothContracts()
     {
         // Arrange
-        RequestHandlerBinderPair first = CreatePair("FirstQuery", "SharedHandler");
-        RequestHandlerBinderPair second = CreatePair("SecondQuery", "SharedHandler");
+        RequestHandlerBinderPair first =
+            CreatePair("FirstQuery", "SharedHandler");
+
+        RequestHandlerBinderPair second =
+            CreatePair("SecondQuery", "SharedHandler");
 
         // Act
-        string source = DependencyInjectionEmitter.Emit(new[] { first, second });
+        string source = DependencyInjectionEmitter
+            .Emit(new[] { first, second });
 
         // Assert
         _ = source.Should().Contain(first.Handler.ServiceType);
+
         _ = source.Should().Contain(second.Handler.ServiceType);
+
         _ = source.Split(_globalApplicationSharedHandlerSeparator, StringSplitOptions.None)
             .Should().HaveCount(3);
     }
@@ -99,14 +113,18 @@ public sealed class DependencyInjectionEmitterTests
     public void Emit_WhenCalled_DoesNotUseAssemblyScanning()
     {
         // Arrange
-        RequestHandlerBinderPair pair = CreatePair("Query", "Handler");
+        RequestHandlerBinderPair pair =
+            CreatePair("Query", "Handler");
 
         // Act
-        string source = DependencyInjectionEmitter.Emit(new[] { pair });
+        string source = DependencyInjectionEmitter
+            .Emit(new[] { pair });
 
         // Assert
         _ = source.Should().NotContain("GetTypes(");
+
         _ = source.Should().NotContain("GetInterfaces(");
+
         _ = source.Should().NotContain("System.Reflection");
     }
 
@@ -114,30 +132,36 @@ public sealed class DependencyInjectionEmitterTests
     public void Emit_WhenCalled_EmitsDocumentation()
     {
         // Act
-        string source = DependencyInjectionEmitter.Emit(Array.Empty<RequestHandlerBinderPair>());
+        string source = DependencyInjectionEmitter
+            .Emit(Array.Empty<RequestHandlerBinderPair>());
 
         // Assert
         _ = source.Should().StartWith("// <auto-generated />");
+
         _ = source.Should().Contain("namespace Mediatron;");
+
         _ = source.Should().Contain("/// <param name=\"services\">");
+
         _ = source.Should().Contain("/// <returns>");
     }
 
     private static RequestHandlerBinderPair CreatePair(string requestName, string handlerName)
     {
         string requestType = $"global::Application.{requestName}";
+
         string identity = $"Identity:{requestName}";
 
-        RequestDescriptor request = new(requestType, "int", identity);
+        RequestDescriptor request = new(
+            requestType,
+            "int",
+            identity);
+
         RequestHandlerDescriptor handler = new(
             $"global::Mediatron.IRequestHandler<{requestType}, int>",
             $"global::Application.{handlerName}", identity);
 
         return new RequestHandlerBinderPair(request, handler);
     }
-
-
-
 
     [Fact]
     public void Emit_WhenOnlyNotificationExists_RegistersMediator()
@@ -151,7 +175,8 @@ public sealed class DependencyInjectionEmitterTests
             new[] { group });
 
         // Assert
-        _ = source.Should().Contain("services.AddScoped<IMediator, Mediator>();");
+        _ = source.Should().Contain(
+            "services.AddScoped<IMediator, Mediator>();");
     }
 
     [Fact]
@@ -166,17 +191,22 @@ public sealed class DependencyInjectionEmitterTests
             new[] { group });
 
         // Assert
-        _ = source.Should().NotContain("INotificationHandler<");
-        _ = source.Should().Contain("services.AddScoped<IMediator, Mediator>();");
+        _ = source.Should().NotContain(
+            "INotificationHandler<");
+
+        _ = source.Should().Contain(
+            "services.AddScoped<IMediator, Mediator>();");
     }
 
     [Fact]
     public void Emit_WhenNotificationHasSingleHandler_RegistersHandler()
     {
         // Arrange
-        NotificationHandlerDescriptor handler = CreateNotificationHandler();
+        NotificationHandlerDescriptor handler =
+            CreateNotificationHandler();
 
-        NotificationHandlerBinderGroup group = CreateNotificationGroup(handler);
+        NotificationHandlerBinderGroup group =
+            CreateNotificationGroup(handler);
 
         // Act
         string source = DependencyInjectionEmitter.Emit(
@@ -185,6 +215,7 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = source.Should().Contain(handler.ServiceType);
+
         _ = source.Should().Contain(handler.ImplementationType);
     }
 
@@ -198,7 +229,8 @@ public sealed class DependencyInjectionEmitterTests
         NotificationHandlerDescriptor second = CreateNotificationHandler(
             "global::Application.SecondHandler");
 
-        NotificationHandlerBinderGroup group = CreateNotificationGroup(first, second);
+        NotificationHandlerBinderGroup group =
+            CreateNotificationGroup(first, second);
 
         // Act
         string source = DependencyInjectionEmitter.Emit(
@@ -207,7 +239,9 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = source.Should().Contain(first.ImplementationType);
+
         _ = source.Should().Contain(second.ImplementationType);
+
         _ = source.Should().Contain(first.ServiceType);
     }
 
@@ -216,6 +250,7 @@ public sealed class DependencyInjectionEmitterTests
     {
         // Arrange
         NotificationHandlerDescriptor first = CreateNotificationHandler();
+
         NotificationHandlerDescriptor second = CreateNotificationHandler();
 
         NotificationHandlerBinderGroup group = CreateNotificationGroup(first, second);
@@ -226,7 +261,9 @@ public sealed class DependencyInjectionEmitterTests
             new[] { group });
 
         // Assert
-        _ = source.Should().Contain(first.ImplementationType, Exactly.Once());
+        _ = source.Should().Contain(
+            first.ImplementationType,
+            Exactly.Once());
     }
 
     [Fact]
@@ -239,8 +276,11 @@ public sealed class DependencyInjectionEmitterTests
         NotificationHandlerDescriptor second = CreateNotificationHandler(
             "global::Application.SecondHandler");
 
-        NotificationHandlerBinderGroup firstGroup = CreateNotificationGroup(first, second);
-        NotificationHandlerBinderGroup secondGroup = CreateNotificationGroup(second, first);
+        NotificationHandlerBinderGroup firstGroup =
+            CreateNotificationGroup(first, second);
+
+        NotificationHandlerBinderGroup secondGroup =
+            CreateNotificationGroup(second, first);
 
         // Act
         string firstSource = DependencyInjectionEmitter.Emit(
@@ -263,6 +303,7 @@ public sealed class DependencyInjectionEmitterTests
             StringComparison.Ordinal);
 
         _ = firstIndex.Should().BeGreaterThanOrEqualTo(0);
+
         _ = secondIndex.Should().BeGreaterThan(firstIndex);
     }
 
@@ -280,9 +321,12 @@ public sealed class DependencyInjectionEmitterTests
             "global::Application.ProductQueryHandler",
             "RequestIdentity");
 
-        RequestHandlerBinderPair pair = new(request, requestHandler);
+        RequestHandlerBinderPair pair = new(
+            request,
+            requestHandler);
 
-        NotificationHandlerDescriptor notificationHandler = CreateNotificationHandler();
+        NotificationHandlerDescriptor notificationHandler =
+            CreateNotificationHandler();
 
         NotificationHandlerBinderGroup group =
             CreateNotificationGroup(notificationHandler);
@@ -294,9 +338,11 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = source.Should().Contain(requestHandler.ServiceType);
+
         _ = source.Should().Contain(requestHandler.ImplementationType);
 
         _ = source.Should().Contain(notificationHandler.ServiceType);
+
         _ = source.Should().Contain(notificationHandler.ImplementationType);
     }
 
@@ -326,7 +372,9 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = source.Should()
-            .Contain("services.AddScoped<IMediator, Mediator>();", Exactly.Once());
+            .Contain(
+                "services.AddScoped<IMediator, Mediator>();",
+                Exactly.Once());
     }
 
     [Fact]
@@ -368,8 +416,12 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = source.Should().Contain(firstHandler.ServiceType);
+
         _ = source.Should().Contain(secondHandler.ServiceType);
-        _ = source.Should().Contain(implementationType, Exactly.Twice());
+
+        _ = source.Should().Contain(
+            implementationType,
+            Exactly.Twice());
     }
 
     [Fact]
@@ -413,9 +465,11 @@ public sealed class DependencyInjectionEmitterTests
     public void Emit_WhenNotificationHandlerIsRegistered_UsesScopedLifetime()
     {
         // Arrange
-        NotificationHandlerDescriptor handler = CreateNotificationHandler();
+        NotificationHandlerDescriptor handler =
+            CreateNotificationHandler();
 
-        NotificationHandlerBinderGroup group = CreateNotificationGroup(handler);
+        NotificationHandlerBinderGroup group =
+            CreateNotificationGroup(handler);
 
         // Act
         string source = DependencyInjectionEmitter.Emit(
@@ -424,7 +478,9 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = source.Should().Contain("services.AddScoped<");
+
         _ = source.Should().NotContain("services.AddSingleton<");
+
         _ = source.Should().NotContain("services.AddTransient<");
     }
 
@@ -448,7 +504,8 @@ public sealed class DependencyInjectionEmitterTests
     };
 
         // Act
-        string first = DependencyInjectionEmitter.Emit(pairs);
+        string first = DependencyInjectionEmitter
+            .Emit(pairs);
 
         string second = DependencyInjectionEmitter.Emit(
             pairs,
@@ -470,7 +527,10 @@ public sealed class DependencyInjectionEmitterTests
             false);
 
         // Act
-        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [behavior]);
 
         // Assert
         _ = source.Should().Contain(
@@ -491,7 +551,10 @@ public sealed class DependencyInjectionEmitterTests
             false);
 
         // Act
-        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [behavior]);
 
         // Assert
         _ = source.Should().Contain(
@@ -512,7 +575,10 @@ public sealed class DependencyInjectionEmitterTests
             true);
 
         // Act
-        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [behavior]);
 
         // Assert
         _ = source.Should().Contain(
@@ -533,7 +599,10 @@ public sealed class DependencyInjectionEmitterTests
             true);
 
         // Act
-        string source = DependencyInjectionEmitter.Emit([], [], [behavior]);
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [behavior]);
 
         // Assert
         _ = source.Should().Contain(
@@ -593,7 +662,10 @@ public sealed class DependencyInjectionEmitterTests
             first.IsOpenGeneric);
 
         // Act
-        string source = DependencyInjectionEmitter.Emit([], [], [first, second]);
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [first, second]);
 
         // Assert
         _ = source.Should().Contain(
@@ -616,7 +688,10 @@ public sealed class DependencyInjectionEmitterTests
             first.IsOpenGeneric);
 
         // Act
-        string source = DependencyInjectionEmitter.Emit([], [], [first, second]);
+        string source = DependencyInjectionEmitter.Emit(
+            [],
+            [],
+            [first, second]);
 
         // Assert
         _ = source.Should().Contain(
@@ -704,10 +779,13 @@ public sealed class DependencyInjectionEmitterTests
             StringComparison.Ordinal);
 
         _ = loggingIndex.Should().BeGreaterThanOrEqualTo(0);
+
         _ = validationIndex.Should().BeGreaterThanOrEqualTo(0);
+
         _ = closedBehaviorIndex.Should().BeGreaterThanOrEqualTo(0);
 
         _ = loggingIndex.Should().BeLessThan(validationIndex);
+
         _ = validationIndex.Should().BeLessThan(closedBehaviorIndex);
     }
 
@@ -716,7 +794,9 @@ public sealed class DependencyInjectionEmitterTests
     {
         // Arrange
         RequestHandlerBinderPair[] requestPairs = [];
+
         NotificationHandlerBinderGroup[] notificationGroups = [];
+
         BehaviorDescriptor[] behaviors = [];
 
         // Act
@@ -731,6 +811,7 @@ public sealed class DependencyInjectionEmitterTests
 
         // Assert
         _ = newSource.Should().Be(existingSource);
+
         _ = newSource.Should().NotContain("IPipelineBehavior");
     }
 
@@ -759,38 +840,8 @@ public sealed class DependencyInjectionEmitterTests
             "services.AddScoped<IMediator, Mediator>();",
             Exactly.Once());
 
-        _ = source.Should().Contain("return services;", Exactly.Once());
+        _ = source.Should().Contain(
+            "return services;",
+            Exactly.Once());
     }
-
-
-
-
-
-
-
-
-
-    private static NotificationHandlerDescriptor CreateNotificationHandler(
-        string implementationType = "global::Application.ProductCreatedHandler")
-    {
-        return new NotificationHandlerDescriptor(
-            "global::Mediatron.INotificationHandler<global::Application.ProductCreatedEvent>",
-            implementationType,
-            "NotificationIdentity");
-    }
-
-    private static NotificationHandlerBinderGroup CreateNotificationGroup(
-        params NotificationHandlerDescriptor[] handlers)
-    {
-        NotificationDescriptor notification = new(
-            "global::Application.ProductCreatedEvent",
-            "NotificationIdentity");
-
-        return new NotificationHandlerBinderGroup(
-            notification,
-            handlers.ToImmutableArray());
-    }
-
-
-
 }

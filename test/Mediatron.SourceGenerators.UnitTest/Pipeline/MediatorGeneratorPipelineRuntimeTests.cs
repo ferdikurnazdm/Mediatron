@@ -1,134 +1,11 @@
-﻿
-using System.Collections.Immutable;
-using System.Reflection;
+﻿using System.Reflection;
 
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.UnitTest.Discovery;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Emit;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Mediatron.SourceGenerators.UnitTest;
+namespace Mediatron.SourceGenerators.UnitTest.Pipeline;
 
-public sealed class MediatorGeneratorPipelineRuntimeTests
+public sealed partial class MediatorGeneratorPipelineRuntimeTests
 {
-    private const string ApplicationSource = """
-        using Mediatron;
-        using System.Collections.Generic;
-        using System.Threading;
-        using System.Threading.Tasks;
-
-        namespace Application;
-
-        public sealed record DeleteCommand : IRequest;
-
-        public sealed record CreateCommand : IRequest<int>;
-
-        public sealed record ProductCreatedEvent : INotification;
-
-        internal sealed class DeleteCommandHandler(List<string> executionOrder)
-            : IRequestHandler<DeleteCommand>
-        {
-            public Task Handle(
-                DeleteCommand request,
-                CancellationToken cancellationToken)
-            {
-                executionOrder.Add("DeleteHandler");
-
-                return Task.CompletedTask;
-            }
-        }
-
-        internal sealed class CreateCommandHandler(List<string> executionOrder)
-            : IRequestHandler<CreateCommand, int>
-        {
-            public Task<int> Handle(
-                CreateCommand request,
-                CancellationToken cancellationToken)
-            {
-                executionOrder.Add("CreateHandler");
-
-                return Task.FromResult(42);
-            }
-        }
-
-        internal sealed class ProductCreatedEventHandler(List<string> executionOrder)
-            : INotificationHandler<ProductCreatedEvent>
-        {
-            public Task Handle(
-                ProductCreatedEvent notification,
-                CancellationToken cancellationToken)
-            {
-                executionOrder.Add("NotificationHandler");
-
-                return Task.CompletedTask;
-            }
-        }
-        """;
-
-    private const string OpenVoidBehaviorSource = """
-        internal sealed class LoggingBehavior<TRequest>(List<string> executionOrder)
-            : IPipelineBehavior<TRequest>
-            where TRequest : IRequest
-        {
-            public async Task Handle(
-                TRequest request,
-                RequestHandlerDelegate next,
-                CancellationToken cancellationToken)
-            {
-                executionOrder.Add("Logging.Before");
-
-                await next();
-
-                executionOrder.Add("Logging.After");
-            }
-        }
-        """;
-
-    private const string OpenResponseBehaviorSource = """
-        internal sealed class LoggingBehavior<TRequest, TResponse>(List<string> executionOrder)
-            : IPipelineBehavior<TRequest, TResponse>
-            where TRequest : IRequest<TResponse>
-        {
-            public async Task<TResponse> Handle(
-                TRequest request,
-                RequestHandlerDelegate<TResponse> next,
-                CancellationToken cancellationToken)
-            {
-                executionOrder.Add("Logging.Before");
-
-                TResponse response = await next();
-
-                executionOrder.Add("Logging.After");
-
-                return response;
-            }
-        }
-        """;
-
-    private const string ClosedResponseBehaviorSource = """
-        internal sealed class CreateBehavior(List<string> executionOrder)
-            : IPipelineBehavior<CreateCommand, int>
-        {
-            public async Task<int> Handle(
-                CreateCommand request,
-                RequestHandlerDelegate<int> next,
-                CancellationToken cancellationToken)
-            {
-                executionOrder.Add("CreateBehavior.Before");
-
-                int response = await next();
-
-                executionOrder.Add("CreateBehavior.After");
-
-                return response;
-            }
-        }
-        """;
-
     [Fact]
     public void Generate_WithPipelineBehaviors_ProducesCompilableAssembly()
     {
@@ -145,6 +22,7 @@ public sealed class MediatorGeneratorPipelineRuntimeTests
 
         // Assert
         _ = assembly.GetType("Mediatron.IMediator").Should().NotBeNull();
+
         _ = assembly.GetType("Mediatron.Mediator").Should().NotBeNull();
 
         _ = assembly.GetType("Mediatron.ServiceCollectionExtensions")
@@ -395,6 +273,7 @@ public sealed class MediatorGeneratorPipelineRuntimeTests
 
         // Assert
         _ = response.Should().Be(100);
+
         _ = executionOrder.Should().Equal("CacheHit");
     }
 
@@ -439,6 +318,7 @@ public sealed class MediatorGeneratorPipelineRuntimeTests
 
         // Assert
         _ = response.Should().Be(84);
+
         _ = executionOrder.Should().Equal("CreateHandler");
     }
 
@@ -800,6 +680,7 @@ public sealed class MediatorGeneratorPipelineRuntimeTests
             CreateServiceProvider(assembly, executionOrder);
 
         using IServiceScope firstScope = serviceProvider.CreateScope();
+
         using IServiceScope secondScope = serviceProvider.CreateScope();
 
         object firstMediator = ResolveMediator(
@@ -830,156 +711,5 @@ public sealed class MediatorGeneratorPipelineRuntimeTests
             "CreateHandler",
             "Behavior.1",
             "CreateHandler");
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    private static Assembly Compile(string source)
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
-        CSharpCompilation compilation = DiscoveryCompilationFactory
-            .Create(source, "Application.cs")
-            .WithAssemblyName($"PipelineTests_{Guid.NewGuid():N}");
-
-        CSharpParseOptions parseOptions =
-            (CSharpParseOptions)compilation.SyntaxTrees.First().Options;
-
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            generators: [new MediatorGenerator().AsSourceGenerator()],
-            parseOptions: parseOptions);
-
-        _ = driver.RunGeneratorsAndUpdateCompilation(
-            compilation,
-            out Compilation generatedCompilation,
-            out ImmutableArray<Diagnostic> generatorDiagnostics,
-            cancellationToken);
-
-        _ = generatorDiagnostics.Should().BeEmpty();
-
-        using MemoryStream stream = new();
-
-        EmitResult emitResult = generatedCompilation.Emit(
-            stream,
-            cancellationToken: cancellationToken);
-
-        ImmutableArray<Diagnostic> errors = emitResult.Diagnostics
-            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToImmutableArray();
-
-        _ = errors.Should().BeEmpty();
-        _ = emitResult.Success.Should().BeTrue();
-
-        return Assembly.Load(stream.ToArray());
-    }
-
-    private static ServiceProvider CreateServiceProvider(
-        Assembly assembly,
-        List<string> executionOrder)
-    {
-        IServiceCollection services = new ServiceCollection();
-
-        _ = services.AddSingleton(executionOrder);
-
-        Type extensionsType = assembly.GetType(
-            "Mediatron.ServiceCollectionExtensions",
-            throwOnError: true)!;
-
-        MethodInfo registrationMethod = extensionsType.GetMethod(
-            "AddMediatron",
-            BindingFlags.Public | BindingFlags.Static)!;
-
-        _ = registrationMethod.Invoke(null, [services]);
-
-        return services.BuildServiceProvider(
-            new ServiceProviderOptions
-            {
-                ValidateScopes = true,
-                ValidateOnBuild = true
-            });
-    }
-
-    private static object ResolveMediator(
-        Assembly assembly,
-        IServiceProvider serviceProvider)
-    {
-        Type mediatorType = assembly.GetType(
-            "Mediatron.IMediator",
-            throwOnError: true)!;
-
-        return serviceProvider.GetRequiredService(mediatorType);
-    }
-
-    private static object CreateInstance(
-        Assembly assembly,
-        string typeName)
-    {
-        Type type = assembly.GetType(
-            typeName,
-            throwOnError: true)!;
-
-        return Activator.CreateInstance(type)!;
-    }
-
-    private static Task SendAsync(
-        object mediator,
-        object request,
-        CancellationToken cancellationToken)
-    {
-        return (Task)Invoke(
-            mediator,
-            "SendAsync",
-            request,
-            cancellationToken);
-    }
-
-    private static Task<TResponse> SendAsync<TResponse>(
-        object mediator,
-        object request,
-        CancellationToken cancellationToken)
-    {
-        return (Task<TResponse>)Invoke(
-            mediator,
-            "SendAsync",
-            request,
-            cancellationToken);
-    }
-
-    private static Task PublishAsync(
-        object mediator,
-        object notification,
-        CancellationToken cancellationToken)
-    {
-        return (Task)Invoke(
-            mediator,
-            "PublishAsync",
-            notification,
-            cancellationToken);
-    }
-
-    private static object Invoke(
-        object mediator,
-        string methodName,
-        object message,
-        CancellationToken cancellationToken)
-    {
-        MethodInfo method = mediator.GetType().GetMethod(
-            methodName,
-            [message.GetType(), typeof(CancellationToken)])!;
-
-        return method.Invoke(
-            mediator,
-            [message, cancellationToken])!;
     }
 }

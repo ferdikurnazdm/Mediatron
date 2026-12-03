@@ -1,16 +1,10 @@
-﻿
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Binding;
+﻿using Mediatron.SourceGenerators.Binding;
 using Mediatron.SourceGenerators.Models;
 using Mediatron.SourceGenerators.Utilities;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
-
 namespace Mediatron.SourceGenerators.UnitTest.Binding;
 
-public sealed class RequestHandlerBinderTests
+public sealed partial class RequestHandlerBinderTests
 {
     [Fact]
     public void Bind_WhenVoidRequestHasMatchingHandler_ReturnsSuccessfulResult()
@@ -21,7 +15,8 @@ public sealed class RequestHandlerBinderTests
         RequestHandlerDescriptor handler = CreateHandler(
             serviceType: "IRequestHandler<Request>");
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -31,9 +26,11 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Pair.Should().NotBeNull();
 
         _ = result.Pair!.Request.Should().BeSameAs(request);
+
         _ = result.Pair.Handler.Should().BeSameAs(handler);
     }
 
@@ -46,7 +43,8 @@ public sealed class RequestHandlerBinderTests
         RequestHandlerDescriptor handler = CreateHandler(
             serviceType: "IRequestHandler<Request, int>");
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -56,9 +54,11 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Pair.Should().NotBeNull();
 
         _ = result.Pair!.Request.Should().BeSameAs(request);
+
         _ = result.Pair.Handler.Should().BeSameAs(handler);
     }
 
@@ -68,7 +68,8 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerLookup lookup = new(Array.Empty<RequestHandlerDescriptor>());
+        RequestHandlerLookup lookup =
+            new(Array.Empty<RequestHandlerDescriptor>());
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -89,7 +90,8 @@ public sealed class RequestHandlerBinderTests
         RequestHandlerDescriptor handler = CreateHandler(
             serviceIdentity: "DifferentIdentity");
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -111,7 +113,8 @@ public sealed class RequestHandlerBinderTests
         RequestHandlerDescriptor handler = CreateHandler(
             serviceIdentity: "identity");
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -130,7 +133,8 @@ public sealed class RequestHandlerBinderTests
         RequestDescriptor request = CreateRequest(
             requestType: "global::Application.ProductQuery");
 
-        RequestHandlerLookup lookup = new(Array.Empty<RequestHandlerDescriptor>());
+        RequestHandlerLookup lookup =
+            new(Array.Empty<RequestHandlerDescriptor>());
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -151,7 +155,8 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerLookup lookup = new(Array.Empty<RequestHandlerDescriptor>());
+        RequestHandlerLookup lookup =
+            new(Array.Empty<RequestHandlerDescriptor>());
 
         Location location = CreateLocation();
 
@@ -173,10 +178,14 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor first = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor second = CreateHandler("SecondHandler");
+        RequestHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerLookup lookup =
+            new(new[] { first, second });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -194,11 +203,17 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor first = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor second = CreateHandler("SecondHandler");
-        RequestHandlerDescriptor third = CreateHandler("ThirdHandler");
+        RequestHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup lookup = new(new[] { first, second, third });
+        RequestHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        RequestHandlerLookup lookup =
+            new(new[] { first, second, third });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -223,7 +238,8 @@ public sealed class RequestHandlerBinderTests
         RequestHandlerDescriptor second = CreateHandler(
             "global::Application.SecondHandler");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup =
+            new(new[] { first, second });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -237,7 +253,9 @@ public sealed class RequestHandlerBinderTests
         string message = result.Diagnostic!.GetMessage();
 
         _ = message.Should().Contain(request.RequestType);
+
         _ = message.Should().Contain(first.ImplementationType);
+
         _ = message.Should().Contain(second.ImplementationType);
     }
 
@@ -247,11 +265,17 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor first = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor second = CreateHandler("SecondHandler");
-        RequestHandlerDescriptor third = CreateHandler("ThirdHandler");
+        RequestHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup lookup = new(new[] { third, second, first });
+        RequestHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        RequestHandlerLookup lookup =
+            new(new[] { third, second, first });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -272,10 +296,14 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor first = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor second = CreateHandler("SecondHandler");
+        RequestHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerLookup lookup =
+            new(new[] { first, second });
 
         Location location = CreateLocation();
 
@@ -298,9 +326,11 @@ public sealed class RequestHandlerBinderTests
         RequestDescriptor request = CreateRequest();
 
         RequestHandlerDescriptor first = CreateHandler();
+
         RequestHandlerDescriptor second = CreateHandler();
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup =
+            new(new[] { first, second });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -310,6 +340,7 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Pair.Should().NotBeNull();
 
         _ = result.Pair!.Handler.Should().Be(first);
@@ -321,7 +352,8 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor matchingHandler = CreateHandler("MatchingHandler");
+        RequestHandlerDescriptor matchingHandler =
+            CreateHandler("MatchingHandler");
 
         RequestHandlerDescriptor unrelatedHandler = CreateHandler(
             "UnrelatedHandler",
@@ -341,6 +373,7 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Pair.Should().NotBeNull();
 
         _ = result.Pair!.Handler.Should().BeSameAs(matchingHandler);
@@ -352,7 +385,8 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerDescriptor matchingHandler = CreateHandler("MatchingHandler");
+        RequestHandlerDescriptor matchingHandler =
+            CreateHandler("MatchingHandler");
 
         RequestHandlerDescriptor firstUnrelatedHandler = CreateHandler(
             "FirstUnrelatedHandler",
@@ -377,7 +411,9 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Pair.Should().NotBeNull();
+
         _ = result.Pair!.Handler.Should().BeSameAs(matchingHandler);
     }
 
@@ -390,7 +426,8 @@ public sealed class RequestHandlerBinderTests
         RequestHandlerDescriptor handler = CreateHandler(
             serviceType: "IRequestHandler<Request, string>");
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         RequestHandlerBinderResult result = RequestHandlerBinder.Bind(
@@ -400,8 +437,11 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Pair.Should().NotBeNull();
+
         _ = result.Pair!.Request.ResponseType.Should().Be("string?");
+
         _ = result.Pair.Handler.Should().BeSameAs(handler);
     }
 
@@ -429,7 +469,8 @@ public sealed class RequestHandlerBinderTests
             "SecondIdentity",
             "IRequestHandler<SecondRequest>");
 
-        RequestHandlerLookup lookup = new(new[] { firstHandler, secondHandler });
+        RequestHandlerLookup lookup =
+            new(new[] { firstHandler, secondHandler });
 
         // Act
         RequestHandlerBinderResult first = RequestHandlerBinder.Bind(
@@ -444,12 +485,15 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = first.Diagnostic.Should().BeNull();
+
         _ = second.Diagnostic.Should().BeNull();
 
         _ = first.Pair.Should().NotBeNull();
+
         _ = second.Pair.Should().NotBeNull();
 
         _ = first.Pair!.Handler.Should().BeSameAs(firstHandler);
+
         _ = second.Pair!.Handler.Should().BeSameAs(secondHandler);
     }
 
@@ -459,9 +503,11 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerLookup lookup = new(new[] { CreateHandler() });
+        RequestHandlerLookup lookup =
+            new(new[] { CreateHandler() });
 
         Location firstLocation = CreateLocation(startLine: 1);
+
         Location secondLocation = CreateLocation(startLine: 5);
 
         // Act
@@ -477,9 +523,11 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = first.Diagnostic.Should().BeNull();
+
         _ = second.Diagnostic.Should().BeNull();
 
         _ = first.Equals(second).Should().BeTrue();
+
         _ = first.GetHashCode().Should().Be(second.GetHashCode());
     }
 
@@ -489,9 +537,11 @@ public sealed class RequestHandlerBinderTests
         // Arrange
         RequestDescriptor request = CreateRequest();
 
-        RequestHandlerLookup lookup = new(Array.Empty<RequestHandlerDescriptor>());
+        RequestHandlerLookup lookup =
+            new(Array.Empty<RequestHandlerDescriptor>());
 
         Location firstLocation = CreateLocation(startLine: 1);
+
         Location secondLocation = CreateLocation(startLine: 5);
 
         // Act
@@ -507,11 +557,13 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         AssertDiagnostic(first, "MED007");
+
         AssertDiagnostic(second, "MED007");
 
         _ = first.Equals(second).Should().BeFalse();
 
         _ = first.Diagnostic!.Location.Should().Be(firstLocation);
+
         _ = second.Diagnostic!.Location.Should().Be(secondLocation);
     }
 
@@ -544,57 +596,9 @@ public sealed class RequestHandlerBinderTests
 
         // Assert
         _ = first.Diagnostic.Should().BeNull();
+
         _ = second.Diagnostic.Should().BeNull();
 
         _ = first.Equals(second).Should().BeFalse();
-    }
-
-    private static RequestDescriptor CreateRequest(
-        string requestType = "Request",
-        string? responseType = "int",
-        string serviceIdentity = "Identity")
-    {
-        return new RequestDescriptor(
-            requestType,
-            responseType,
-            serviceIdentity);
-    }
-
-    private static RequestHandlerDescriptor CreateHandler(
-        string implementationType = "Handler",
-        string serviceIdentity = "Identity",
-        string serviceType = "IRequestHandler<Request, int>")
-    {
-        return new RequestHandlerDescriptor(
-            serviceType,
-            implementationType,
-            serviceIdentity);
-    }
-
-    private static Location CreateLocation(
-        string filePath = "Request.cs",
-        int startLine = 0)
-    {
-        TextSpan textSpan = new(startLine * 20, 7);
-
-        LinePositionSpan lineSpan = new(
-            new LinePosition(startLine, 0),
-            new LinePosition(startLine, 7));
-
-        return Location.Create(
-            filePath,
-            textSpan,
-            lineSpan);
-    }
-
-    private static void AssertDiagnostic(
-        RequestHandlerBinderResult result,
-        string diagnosticId)
-    {
-        _ = result.Pair.Should().BeNull();
-        _ = result.Diagnostic.Should().NotBeNull();
-
-        _ = result.Diagnostic!.Id.Should().Be(diagnosticId);
-        _ = result.Diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 }

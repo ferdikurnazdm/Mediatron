@@ -1,24 +1,9 @@
-
-using FluentAssertions;
-
 using Mediatron.SourceGenerators.UnitTest.Helpers;
-using Mediatron.SourceGenerators.Utilities;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
+namespace Mediatron.SourceGenerators.UnitTest.General;
 
-namespace Mediatron.SourceGenerators.UnitTest;
-
-public sealed class IncrementalGeneratorTests
+public sealed partial class IncrementalGeneratorTests
 {
-    private const string RegistrationHint = "ServiceCollectionExtensions.g.cs";
-
-    private static readonly string RequestHint =
-        HintNameGenerator.CreateRequestHintName("global::Application.ProductQuery");
-
-    private static readonly string DeleteCommandHint =
-        HintNameGenerator.CreateRequestHintName("global::Application.DeleteCommand");
-
     [Fact]
     public void Generate_WhenCompilationIsUnchanged_ReusesValidatedRequests()
     {
@@ -28,7 +13,9 @@ public sealed class IncrementalGeneratorTests
 
         GeneratorDriver driver = GeneratedCompilationFactory
             .CreateDriver(trackSteps: true)
-            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+            .RunGenerators(
+                compilation,
+                TestContext.Current.CancellationToken);
 
         // Act
         driver = driver.RunGenerators(
@@ -39,6 +26,7 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(result, "ValidatedRequests");
+
         AssertStepReused(result, "HandlerLookup");
     }
 
@@ -55,9 +43,11 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(second, "ValidatedRequests");
+
         AssertStepReused(second, "HandlerLookup");
 
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, RegistrationHint);
     }
 
@@ -86,7 +76,9 @@ public sealed class IncrementalGeneratorTests
             RegistrationHint);
 
         _ = secondRegistration.Should().Contain("RenamedHandler");
+
         _ = secondRegistration.Should().NotContain("ProductHandler");
+
         _ = secondRegistration.Should().NotBe(firstRegistration);
     }
 
@@ -103,6 +95,7 @@ public sealed class IncrementalGeneratorTests
         AssertStepReused(second, "ValidatedRequests");
 
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, RegistrationHint);
     }
 
@@ -171,6 +164,7 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         _ = first.Id.Should().Be("MED007");
+
         _ = second.Id.Should().Be("MED007");
 
         _ = second.Location.SourceSpan.Start.Should()
@@ -181,91 +175,6 @@ public sealed class IncrementalGeneratorTests
                 second.Location.SourceSpan.Length)
             .Should().Be("MissingCommand");
     }
-
-    private static (GeneratorDriverRunResult First, GeneratorDriverRunResult Second) RunEdit(
-        string changed)
-    {
-        CSharpCompilation compilation = GeneratedCompilationFactory.Create(
-            GeneratedTestSources.Application);
-
-        GeneratorDriver driver = GeneratedCompilationFactory
-            .CreateDriver(trackSteps: true)
-            .RunGenerators(compilation, TestContext.Current.CancellationToken);
-
-        GeneratorDriverRunResult first = driver.GetRunResult();
-
-        compilation = compilation.ReplaceSyntaxTree(
-            compilation.SyntaxTrees.Single(),
-            GeneratedCompilationFactory.Parse(changed));
-
-        driver = driver.RunGenerators(
-            compilation,
-            TestContext.Current.CancellationToken);
-
-        GeneratorDriverRunResult second = driver.GetRunResult();
-
-        _ = first.Results.Single().Exception.Should().BeNull();
-        _ = second.Results.Single().Exception.Should().BeNull();
-
-        return (first, second);
-    }
-
-    private static void AssertStepReused(
-        GeneratorDriverRunResult result,
-        string name)
-    {
-        IncrementalStepRunReason[] reasons = result.Results.Single()
-            .TrackedSteps[name]
-            .SelectMany(step => step.Outputs)
-            .Select(output => output.Reason)
-            .ToArray();
-
-        _ = reasons.Should().NotBeEmpty();
-
-        _ = reasons.Should().OnlyContain(
-            reason => reason == IncrementalStepRunReason.Cached ||
-                      reason == IncrementalStepRunReason.Unchanged);
-    }
-
-    private static void AssertSourceUnchanged(
-        GeneratorDriverRunResult first,
-        GeneratorDriverRunResult second,
-        string hint)
-    {
-        string firstSource = GeneratedCompilationFactory.GetSource(first, hint);
-        string secondSource = GeneratedCompilationFactory.GetSource(second, hint);
-
-        _ = secondSource.Should().Be(firstSource);
-    }
-
-
-
-    private const string NotificationSource = """
-
-    public sealed record ProductCreatedEvent : INotification;
-
-    internal sealed class ProductCreatedHandler : INotificationHandler<ProductCreatedEvent>
-    {
-        public Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
-        {
-            return Task.CompletedTask;
-        }
-    }
-    """;
-
-    private const string AdditionalNotificationHandlerSource = """
-
-    internal sealed class AdditionalHandler : INotificationHandler<ProductCreatedEvent>
-    {
-        public Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
-        {
-            return Task.CompletedTask;
-        }
-    }
-    """;
-
-    private static readonly string NotificationHint =
-        HintNameGenerator.CreateNotificationHintName("global::Application.ProductCreatedEvent");
 
     [Fact]
     public void Generate_WhenNotificationCompilationIsUnchanged_ReusesNotificationPipeline()
@@ -288,8 +197,11 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(result, "ValidatedNotifications");
+
         AssertStepReused(result, "NotificationHandlerLookup");
+
         AssertStepReused(result, "NotificationHandlerBinding");
+
         AssertStepReused(result, "ValidatedRequests");
     }
 
@@ -312,11 +224,15 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(second, "ValidatedNotifications");
+
         AssertStepReused(second, "NotificationHandlerLookup");
+
         AssertStepReused(second, "ValidatedRequests");
 
         AssertSourceUnchanged(first, second, NotificationHint);
+
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, RegistrationHint);
     }
 
@@ -337,10 +253,13 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(second, "ValidatedNotifications");
+
         AssertStepReused(second, "ValidatedRequests");
+
         AssertStepReused(second, "HandlerLookup");
 
         AssertSourceUnchanged(first, second, NotificationHint);
+
         AssertSourceUnchanged(first, second, RequestHint);
 
         string registration = GeneratedCompilationFactory.GetSource(
@@ -348,6 +267,7 @@ public sealed class IncrementalGeneratorTests
             RegistrationHint);
 
         _ = registration.Should().Contain("RenamedNotificationHandler");
+
         _ = registration.Should().NotContain("ProductCreatedHandler");
 
         _ = registration.Should().NotBe(
@@ -368,11 +288,15 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(second, "ValidatedNotifications");
+
         AssertStepReused(second, "ValidatedRequests");
+
         AssertStepReused(second, "HandlerLookup");
 
         AssertSourceUnchanged(first, second, NotificationHint);
+
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, "Mediator.g.cs");
 
         string registration = GeneratedCompilationFactory.GetSource(
@@ -380,7 +304,9 @@ public sealed class IncrementalGeneratorTests
             RegistrationHint);
 
         _ = registration.Should().Contain("ProductCreatedHandler");
+
         _ = registration.Should().Contain("AdditionalHandler");
+
         _ = registration.Should().Contain("INotificationHandler<", Exactly.Twice());
     }
 
@@ -403,7 +329,9 @@ public sealed class IncrementalGeneratorTests
         AssertStepReused(second, "ValidatedNotifications");
 
         AssertSourceUnchanged(first, second, NotificationHint);
+
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, "Mediator.g.cs");
 
         string registration = GeneratedCompilationFactory.GetSource(
@@ -411,6 +339,7 @@ public sealed class IncrementalGeneratorTests
             RegistrationHint);
 
         _ = registration.Should().NotContain("INotificationHandler<");
+
         _ = registration.Should().Contain("ProductHandler");
     }
 
@@ -428,6 +357,7 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, "Mediator.g.cs");
 
         _ = second.Results.Single().GeneratedSources
@@ -455,6 +385,7 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, "Mediator.g.cs");
 
         _ = second.Results.Single().GeneratedSources
@@ -485,7 +416,9 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(second, "ValidatedNotifications");
+
         AssertStepReused(second, "NotificationHandlerLookup");
+
         AssertStepReused(second, "NotificationHandlerBinding");
 
         AssertSourceUnchanged(first, second, NotificationHint);
@@ -495,6 +428,7 @@ public sealed class IncrementalGeneratorTests
             RegistrationHint);
 
         _ = registration.Should().Contain("RenamedRequestHandler");
+
         _ = registration.Should().Contain("ProductCreatedHandler");
     }
 
@@ -515,10 +449,13 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         AssertStepReused(second, "ValidatedNotifications");
+
         AssertStepReused(second, "NotificationHandlerLookup");
 
         AssertSourceUnchanged(first, second, NotificationHint);
+
         AssertSourceUnchanged(first, second, RequestHint);
+
         AssertSourceUnchanged(first, second, RegistrationHint);
     }
 
@@ -540,9 +477,11 @@ public sealed class IncrementalGeneratorTests
 
         // Assert
         Diagnostic firstDiagnostic = first.Diagnostics.Should().ContainSingle().Which;
+
         Diagnostic secondDiagnostic = second.Diagnostics.Should().ContainSingle().Which;
 
         _ = firstDiagnostic.Id.Should().Be("MED009");
+
         _ = secondDiagnostic.Id.Should().Be("MED009");
 
         _ = secondDiagnostic.Location.SourceSpan.Start.Should()
@@ -553,32 +492,4 @@ public sealed class IncrementalGeneratorTests
                 secondDiagnostic.Location.SourceSpan.Length)
             .Should().Be("ProductCreatedEvent");
     }
-
-    private static (GeneratorDriverRunResult First, GeneratorDriverRunResult Second)
-        RunNotificationEdit(string original, string changed)
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
-        CSharpCompilation compilation = GeneratedCompilationFactory.Create(original);
-
-        GeneratorDriver driver = GeneratedCompilationFactory
-            .CreateDriver(trackSteps: true)
-            .RunGenerators(compilation, cancellationToken);
-
-        GeneratorDriverRunResult first = driver.GetRunResult();
-
-        compilation = compilation.ReplaceSyntaxTree(
-            compilation.SyntaxTrees.Single(),
-            GeneratedCompilationFactory.Parse(changed));
-
-        driver = driver.RunGenerators(compilation, cancellationToken);
-
-        GeneratorDriverRunResult second = driver.GetRunResult();
-
-        _ = first.Results.Single().Exception.Should().BeNull();
-        _ = second.Results.Single().Exception.Should().BeNull();
-
-        return (first, second);
-    }
-
 }

@@ -1,13 +1,8 @@
-﻿using FluentAssertions;
-
-using Mediatron.SourceGenerators.Utilities;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
+﻿using Mediatron.SourceGenerators.Utilities;
 
 namespace Mediatron.SourceGenerators.UnitTest.Utilities;
 
-public sealed class TypeIdentityTests
+public sealed partial class TypeIdentityTests
 {
     [Theory]
     [InlineData("string", "string?")]
@@ -33,10 +28,12 @@ public sealed class TypeIdentityTests
         CSharpCompilation compilation = CreateCompilation(firstType, secondType);
 
         ITypeSymbol firstSymbol = GetPropertyType(compilation, "First");
+
         ITypeSymbol secondSymbol = GetPropertyType(compilation, "Second");
 
         // Act
         string firstIdentity = TypeIdentity.Create(firstSymbol, compilation);
+
         string secondIdentity = TypeIdentity.Create(secondSymbol, compilation);
 
         // Assert
@@ -65,10 +62,12 @@ public sealed class TypeIdentityTests
         CSharpCompilation compilation = CreateCompilation(firstType, secondType);
 
         ITypeSymbol firstSymbol = GetPropertyType(compilation, "First");
+
         ITypeSymbol secondSymbol = GetPropertyType(compilation, "Second");
 
         // Act
         string firstIdentity = TypeIdentity.Create(firstSymbol, compilation);
+
         string secondIdentity = TypeIdentity.Create(secondSymbol, compilation);
 
         // Assert
@@ -202,6 +201,7 @@ public sealed class TypeIdentityTests
 
         // Act
         string firstIdentity = TypeIdentity.Create(symbol, compilation);
+
         string secondIdentity = TypeIdentity.Create(symbol, compilation);
 
         // Assert
@@ -223,10 +223,12 @@ public sealed class TypeIdentityTests
             "SecondAssembly");
 
         ITypeSymbol firstSymbol = GetPropertyType(firstCompilation, "First");
+
         ITypeSymbol secondSymbol = GetPropertyType(secondCompilation, "First");
 
         // Act
         string firstIdentity = TypeIdentity.Create(firstSymbol, firstCompilation);
+
         string secondIdentity = TypeIdentity.Create(secondSymbol, secondCompilation);
 
         // Assert
@@ -246,85 +248,17 @@ public sealed class TypeIdentityTests
             "int");
 
         ITypeSymbol firstSymbol = GetPropertyType(firstCompilation, "First");
+
         ITypeSymbol secondSymbol = GetPropertyType(secondCompilation, "First");
 
         // Act
         string firstIdentity = TypeIdentity.Create(firstSymbol, firstCompilation);
+
         string secondIdentity = TypeIdentity.Create(secondSymbol, secondCompilation);
 
         // Assert
         _ = firstIdentity.Should().Be(secondIdentity);
     }
 
-    private static CSharpCompilation CreateCompilation(
-        string firstType,
-        string secondType,
-        string assemblyName = "TypeIdentityTestAssembly")
-    {
-        string source = $$"""
-            #nullable enable
 
-            using System;
-            using System.Collections.Generic;
-
-            public class Container<T>
-            {
-                public class Response
-                {
-                }
-
-                public class Nested<TValue>
-                {
-                }
-            }
-
-            public class Response
-            {
-            }
-
-            public class TypeContainer
-            {
-                public {{firstType}} First => throw new NotImplementedException();
-
-                public {{secondType}} Second => throw new NotImplementedException();
-            }
-            """;
-
-        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(
-            source,
-            new CSharpParseOptions(LanguageVersion.CSharp12));
-
-        return CSharpCompilation.Create(
-            assemblyName,
-            new[] { syntaxTree },
-            GetMetadataReferences(),
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
-    }
-
-    private static ITypeSymbol GetPropertyType(
-        Compilation compilation,
-        string propertyName)
-    {
-        INamedTypeSymbol container = compilation
-            .GetTypeByMetadataName("TypeContainer")!;
-
-        IPropertySymbol property = container
-            .GetMembers(propertyName)
-            .OfType<IPropertySymbol>()
-            .Single();
-
-        return property.Type;
-    }
-
-    private static IEnumerable<MetadataReference> GetMetadataReferences()
-    {
-        string trustedAssemblies = (string)AppContext
-            .GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-
-        return trustedAssemblies
-            .Split(Path.PathSeparator)
-            .Select(path => MetadataReference.CreateFromFile(path));
-    }
 }

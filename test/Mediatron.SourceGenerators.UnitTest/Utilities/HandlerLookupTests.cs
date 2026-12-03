@@ -1,22 +1,20 @@
-﻿using System.Collections.Immutable;
-
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Models;
+﻿using Mediatron.SourceGenerators.Models;
 using Mediatron.SourceGenerators.Utilities;
 
 namespace Mediatron.SourceGenerators.UnitTest.Utilities;
 
-public sealed class HandlerLookupTests
+public sealed partial class HandlerLookupTests
 {
     [Fact]
     public void GetHandlers_WhenLookupIsEmpty_ReturnsEmptyArray()
     {
         // Arrange
-        RequestHandlerLookup lookup = new(Array.Empty<RequestHandlerDescriptor>());
+        RequestHandlerLookup lookup = new(
+            Array.Empty<RequestHandlerDescriptor>());
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().BeEmpty();
@@ -28,10 +26,12 @@ public sealed class HandlerLookupTests
         // Arrange
         RequestHandlerDescriptor handler = CreateHandler();
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup = new(
+            new[] { handler });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("MissingIdentity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("MissingIdentity");
 
         // Assert
         _ = result.Should().BeEmpty();
@@ -43,10 +43,12 @@ public sealed class HandlerLookupTests
         // Arrange
         RequestHandlerDescriptor handler = CreateHandler();
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup = new(
+            new[] { handler });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle()
@@ -57,13 +59,18 @@ public sealed class HandlerLookupTests
     public void GetHandlers_WhenMultipleHandlersMatch_ReturnsAllMatchingHandlers()
     {
         // Arrange
-        RequestHandlerDescriptor first = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor second = CreateHandler("SecondHandler");
+        RequestHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second);
@@ -81,10 +88,12 @@ public sealed class HandlerLookupTests
             "SecondHandler",
             "SecondIdentity");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("FirstIdentity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("FirstIdentity");
 
         // Assert
         _ = result.Should().ContainSingle()
@@ -96,12 +105,15 @@ public sealed class HandlerLookupTests
     {
         // Arrange
         RequestHandlerDescriptor first = CreateHandler();
+
         RequestHandlerDescriptor second = CreateHandler();
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle();
@@ -117,10 +129,12 @@ public sealed class HandlerLookupTests
         RequestHandlerDescriptor second = CreateHandler(
             serviceType: "Service<string?>");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle();
@@ -136,10 +150,12 @@ public sealed class HandlerLookupTests
         RequestHandlerDescriptor second = CreateHandler(
             serviceType: "ServiceA");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle()
@@ -150,14 +166,21 @@ public sealed class HandlerLookupTests
     public void GetHandlers_WhenHandlersAreUnordered_ReturnsHandlersOrderedByImplementationType()
     {
         // Arrange
-        RequestHandlerDescriptor first = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor second = CreateHandler("SecondHandler");
-        RequestHandlerDescriptor third = CreateHandler("ThirdHandler");
+        RequestHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup lookup = new(new[] { third, first, second });
+        RequestHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        RequestHandlerLookup lookup = new(
+            new[] { third, first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second, third);
@@ -169,10 +192,12 @@ public sealed class HandlerLookupTests
         // Arrange
         RequestHandlerDescriptor handler = CreateHandler();
 
-        RequestHandlerLookup lookup = new(new[] { handler });
+        RequestHandlerLookup lookup = new(
+            new[] { handler });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("identity");
 
         // Assert
         _ = result.Should().BeEmpty();
@@ -182,13 +207,18 @@ public sealed class HandlerLookupTests
     public void GetHandlers_WhenImplementationTypesDifferOnlyByCase_ReturnsBothHandlers()
     {
         // Arrange
-        RequestHandlerDescriptor first = CreateHandler("Handler");
-        RequestHandlerDescriptor second = CreateHandler("handler");
+        RequestHandlerDescriptor first =
+            CreateHandler("Handler");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerDescriptor second =
+            CreateHandler("handler");
+
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<RequestHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second);
@@ -208,11 +238,15 @@ public sealed class HandlerLookupTests
             "SecondIdentity",
             "SecondService");
 
-        RequestHandlerLookup lookup = new(new[] { first, second });
+        RequestHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<RequestHandlerDescriptor> firstResult = lookup.GetHandlers("FirstIdentity");
-        ImmutableArray<RequestHandlerDescriptor> secondResult = lookup.GetHandlers("SecondIdentity");
+        ImmutableArray<RequestHandlerDescriptor> firstResult =
+            lookup.GetHandlers("FirstIdentity");
+
+        ImmutableArray<RequestHandlerDescriptor> secondResult =
+            lookup.GetHandlers("SecondIdentity");
 
         // Assert
         _ = firstResult.Should().ContainSingle()
@@ -226,8 +260,11 @@ public sealed class HandlerLookupTests
     public void Equals_WhenLookupsAreEmpty_ReturnsTrue()
     {
         // Arrange
-        RequestHandlerLookup first = new(Array.Empty<RequestHandlerDescriptor>());
-        RequestHandlerLookup second = new(Array.Empty<RequestHandlerDescriptor>());
+        RequestHandlerLookup first = new(
+            Array.Empty<RequestHandlerDescriptor>());
+
+        RequestHandlerLookup second = new(
+            Array.Empty<RequestHandlerDescriptor>());
 
         // Act
         bool result = first.Equals(second);
@@ -240,8 +277,11 @@ public sealed class HandlerLookupTests
     public void Equals_WhenLookupsContainEquivalentHandlers_ReturnsTrue()
     {
         // Arrange
-        RequestHandlerLookup first = new(new[] { CreateHandler() });
-        RequestHandlerLookup second = new(new[] { CreateHandler() });
+        RequestHandlerLookup first = new(
+            new[] { CreateHandler() });
+
+        RequestHandlerLookup second = new(
+            new[] { CreateHandler() });
 
         // Act
         bool result = first.Equals(second);
@@ -254,11 +294,17 @@ public sealed class HandlerLookupTests
     public void Equals_WhenHandlerOrderIsDifferent_ReturnsTrue()
     {
         // Arrange
-        RequestHandlerDescriptor firstHandler = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor secondHandler = CreateHandler("SecondHandler");
+        RequestHandlerDescriptor firstHandler =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup first = new(new[] { firstHandler, secondHandler });
-        RequestHandlerLookup second = new(new[] { secondHandler, firstHandler });
+        RequestHandlerDescriptor secondHandler =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerLookup first = new(
+            new[] { firstHandler, secondHandler });
+
+        RequestHandlerLookup second = new(
+            new[] { secondHandler, firstHandler });
 
         // Act
         bool result = first.Equals(second);
@@ -279,8 +325,11 @@ public sealed class HandlerLookupTests
             "SecondHandler",
             "SecondIdentity");
 
-        RequestHandlerLookup first = new(new[] { firstHandler, secondHandler });
-        RequestHandlerLookup second = new(new[] { secondHandler, firstHandler });
+        RequestHandlerLookup first = new(
+            new[] { firstHandler, secondHandler });
+
+        RequestHandlerLookup second = new(
+            new[] { secondHandler, firstHandler });
 
         // Act
         bool result = first.Equals(second);
@@ -293,9 +342,11 @@ public sealed class HandlerLookupTests
     public void Equals_WhenOneLookupContainsDuplicateHandlers_ReturnsTrue()
     {
         // Arrange
-        RequestHandlerLookup first = new(new[] { CreateHandler() });
+        RequestHandlerLookup first = new(
+            new[] { CreateHandler() });
 
-        RequestHandlerLookup second = new(new[]
+        RequestHandlerLookup second = new(
+            new[]
         {
             CreateHandler(),
             CreateHandler()
@@ -312,8 +363,11 @@ public sealed class HandlerLookupTests
     public void Equals_WhenImplementationTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        RequestHandlerLookup first = new(new[] { CreateHandler("FirstHandler") });
-        RequestHandlerLookup second = new(new[] { CreateHandler("SecondHandler") });
+        RequestHandlerLookup first = new(
+            new[] { CreateHandler("FirstHandler") });
+
+        RequestHandlerLookup second = new(
+            new[] { CreateHandler("SecondHandler") });
 
         // Act
         bool result = first.Equals(second);
@@ -368,9 +422,11 @@ public sealed class HandlerLookupTests
     public void Equals_WhenHandlerCountsAreDifferent_ReturnsFalse()
     {
         // Arrange
-        RequestHandlerLookup first = new(new[] { CreateHandler() });
+        RequestHandlerLookup first = new(
+            new[] { CreateHandler() });
 
-        RequestHandlerLookup second = new(new[]
+        RequestHandlerLookup second = new(
+            new[]
         {
             CreateHandler(),
             CreateHandler("SecondHandler")
@@ -387,7 +443,8 @@ public sealed class HandlerLookupTests
     public void Equals_WhenComparedWithSameInstance_ReturnsTrue()
     {
         // Arrange
-        RequestHandlerLookup lookup = new(new[] { CreateHandler() });
+        RequestHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         bool result = lookup.Equals(lookup);
@@ -400,7 +457,8 @@ public sealed class HandlerLookupTests
     public void Equals_WhenOtherLookupIsNull_ReturnsFalse()
     {
         // Arrange
-        RequestHandlerLookup lookup = new(new[] { CreateHandler() });
+        RequestHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         bool result = lookup.Equals(null);
@@ -413,9 +471,11 @@ public sealed class HandlerLookupTests
     public void Equals_WhenComparedWithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        RequestHandlerLookup lookup = new(new[] { CreateHandler() });
+        RequestHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
-        object other = new RequestHandlerLookup(new[] { CreateHandler() });
+        object other = new RequestHandlerLookup(
+            new[] { CreateHandler() });
 
         // Act
         bool result = lookup.Equals(other);
@@ -428,7 +488,8 @@ public sealed class HandlerLookupTests
     public void Equals_WhenComparedWithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        RequestHandlerLookup lookup = new(new[] { CreateHandler() });
+        RequestHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         object other = new();
 
@@ -443,11 +504,15 @@ public sealed class HandlerLookupTests
     public void GetHashCode_WhenLookupsAreEqual_ReturnsSameHashCode()
     {
         // Arrange
-        RequestHandlerLookup first = new(new[] { CreateHandler() });
-        RequestHandlerLookup second = new(new[] { CreateHandler() });
+        RequestHandlerLookup first = new(
+            new[] { CreateHandler() });
+
+        RequestHandlerLookup second = new(
+            new[] { CreateHandler() });
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -458,14 +523,21 @@ public sealed class HandlerLookupTests
     public void GetHashCode_WhenHandlerOrderIsDifferent_ReturnsSameHashCode()
     {
         // Arrange
-        RequestHandlerDescriptor firstHandler = CreateHandler("FirstHandler");
-        RequestHandlerDescriptor secondHandler = CreateHandler("SecondHandler");
+        RequestHandlerDescriptor firstHandler =
+            CreateHandler("FirstHandler");
 
-        RequestHandlerLookup first = new(new[] { firstHandler, secondHandler });
-        RequestHandlerLookup second = new(new[] { secondHandler, firstHandler });
+        RequestHandlerDescriptor secondHandler =
+            CreateHandler("SecondHandler");
+
+        RequestHandlerLookup first = new(
+            new[] { firstHandler, secondHandler });
+
+        RequestHandlerLookup second = new(
+            new[] { secondHandler, firstHandler });
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -476,24 +548,15 @@ public sealed class HandlerLookupTests
     public void GetHashCode_WhenCalledMultipleTimes_ReturnsSameHashCode()
     {
         // Arrange
-        RequestHandlerLookup lookup = new(new[] { CreateHandler() });
+        RequestHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         int firstHashCode = lookup.GetHashCode();
+
         int secondHashCode = lookup.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
-    }
-
-    private static RequestHandlerDescriptor CreateHandler(
-        string implementationType = "Handler",
-        string serviceIdentity = "Identity",
-        string serviceType = "Service")
-    {
-        return new RequestHandlerDescriptor(
-            serviceType,
-            implementationType,
-            serviceIdentity);
     }
 }

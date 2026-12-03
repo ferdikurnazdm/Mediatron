@@ -1,34 +1,16 @@
-﻿
-using System.Collections.Immutable;
-
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Discovery;
+﻿using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 
 namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
-public sealed class NotificationDiscoveryTests
+public sealed partial class NotificationDiscoveryTests
 {
-    private static readonly string[] ExpectedNotificationTypes =
-        [
-            "global::Application.ProductCreatedEvent",
-            "global::Application.ProductUpdatedEvent",
-            "global::Application.ProductDeletedEvent"
-        ];
-
-
-
-
-
     [Fact]
     public void IsCandidate_WhenNodeIsClassDeclaration_ReturnsTrue()
     {
         // Arrange
-        SyntaxNode node = SyntaxFactory.ClassDeclaration("Notification");
+        SyntaxNode node = SyntaxFactory
+            .ClassDeclaration("Notification");
 
         // Act
         bool result = NotificationDiscovery.IsCandidate(
@@ -43,7 +25,8 @@ public sealed class NotificationDiscoveryTests
     public void IsCandidate_WhenNodeIsStructDeclaration_ReturnsTrue()
     {
         // Arrange
-        SyntaxNode node = SyntaxFactory.StructDeclaration("Notification");
+        SyntaxNode node = SyntaxFactory
+            .StructDeclaration("Notification");
 
         // Act
         bool result = NotificationDiscovery.IsCandidate(
@@ -59,7 +42,8 @@ public sealed class NotificationDiscoveryTests
     {
         // Arrange
         SyntaxNode node = SyntaxFactory.MethodDeclaration(
-            SyntaxFactory.PredefinedType(SyntaxFactory.Token(SyntaxKind.VoidKeyword)),
+            SyntaxFactory.PredefinedType(
+                SyntaxFactory.Token(SyntaxKind.VoidKeyword)),
             "Execute");
 
         // Act
@@ -93,6 +77,7 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
 
         NotificationDescriptor notification = result.Notification!;
@@ -118,6 +103,7 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
 
         _ = result.Notification!.NotificationType.Should()
@@ -144,6 +130,7 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
 
         _ = result.Notification!.NotificationType.Should()
@@ -171,6 +158,7 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
 
         _ = result.Notification!.NotificationType.Should()
@@ -196,6 +184,7 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
 
         _ = result.Notification!.NotificationType.Should()
@@ -226,7 +215,9 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = results.Should().ContainSingle();
+
         _ = results[0].Diagnostic.Should().BeNull();
+
         _ = results[0].Notification.Should().NotBeNull();
     }
 
@@ -247,7 +238,9 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
+
         _ = result.Notification!.ServiceIdentity.Should().NotBeNullOrWhiteSpace();
     }
 
@@ -294,6 +287,7 @@ public sealed class NotificationDiscoveryTests
 
         // Assert
         _ = result.Diagnostic.Should().BeNull();
+
         _ = result.Notification.Should().NotBeNull();
 
         _ = result.Notification!.NotificationType.Should()
@@ -321,7 +315,10 @@ public sealed class NotificationDiscoveryTests
         NotificationDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED009", DiagnosticSeverity.Error);
+        AssertDiagnostic(
+            result,
+            "MED009",
+            DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -343,7 +340,10 @@ public sealed class NotificationDiscoveryTests
         NotificationDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED009", DiagnosticSeverity.Error);
+        AssertDiagnostic(
+            result,
+            "MED009",
+            DiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -371,7 +371,10 @@ public sealed class NotificationDiscoveryTests
         NotificationDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED009", DiagnosticSeverity.Error);
+        AssertDiagnostic(
+            result,
+            "MED009",
+            DiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -394,7 +397,10 @@ public sealed class NotificationDiscoveryTests
         NotificationDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED010", DiagnosticSeverity.Error);
+        AssertDiagnostic(
+            result,
+            "MED010",
+            DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -416,7 +422,10 @@ public sealed class NotificationDiscoveryTests
         NotificationDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED010", DiagnosticSeverity.Error);
+        AssertDiagnostic(
+            result,
+            "MED010",
+            DiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -440,7 +449,9 @@ public sealed class NotificationDiscoveryTests
         Location location = result.Diagnostic!.Location;
 
         _ = location.IsInSource.Should().BeTrue();
-        _ = location.GetLineSpan().Path.Should().Be("Notification.cs");
+
+        _ = location.GetLineSpan().Path.Should()
+            .Be("Notification.cs");
 
         string identifier = source.Substring(
             location.SourceSpan.Start,
@@ -465,7 +476,10 @@ public sealed class NotificationDiscoveryTests
         NotificationDiscoveryResult result = DiscoverSingle(source);
 
         // Assert
-        AssertDiagnostic(result, "MED010", DiagnosticSeverity.Error);
+        AssertDiagnostic(
+            result,
+            "MED010",
+            DiagnosticSeverity.Error);
 
         Location location = result.Diagnostic!.Location;
 
@@ -527,7 +541,8 @@ public sealed class NotificationDiscoveryTests
         // Assert
         _ = results.Should().HaveCount(2);
 
-        _ = results.Select(result => result.Notification!.ServiceIdentity)
+        _ = results.Select(result =>
+                result.Notification!.ServiceIdentity)
             .Should().OnlyHaveUniqueItems();
     }
 
@@ -547,13 +562,16 @@ public sealed class NotificationDiscoveryTests
 
         // Act
         NotificationDiscoveryResult first = DiscoverSingle(source);
+
         NotificationDiscoveryResult second = DiscoverSingle(changedSource);
 
         // Assert
         _ = first.Diagnostic.Should().BeNull();
+
         _ = second.Diagnostic.Should().BeNull();
 
         _ = first.Equals(second).Should().BeTrue();
+
         _ = first.GetHashCode().Should().Be(second.GetHashCode());
     }
 
@@ -598,87 +616,5 @@ public sealed class NotificationDiscoveryTests
         _ = generator.Descriptors.Should().BeEmpty();
     }
 
-    private static NotificationDiscoveryResult DiscoverSingle(string source) => Discover(source).Single();
 
-    private static ImmutableArray<NotificationDiscoveryResult> Discover(string source)
-    {
-        NotificationDiscoveryTestGenerator generator = RunGenerator(source);
-
-        return generator.Results.ToImmutableArray();
-    }
-
-    private static NotificationDiscoveryTestGenerator RunGenerator(string source)
-    {
-        CSharpCompilation compilation = DiscoveryCompilationFactory.Create(
-            source,
-            "Notification.cs");
-
-        NotificationDiscoveryTestGenerator generator = new();
-
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            generator.AsSourceGenerator());
-
-        driver = driver.RunGenerators(
-            compilation,
-            TestContext.Current.CancellationToken);
-
-        GeneratorDriverRunResult result = driver.GetRunResult();
-
-        _ = result.Results.Should().ContainSingle();
-        _ = result.Results[0].Exception.Should().BeNull();
-
-        return generator;
-    }
-
-    private static void AssertDiagnostic(
-        NotificationDiscoveryResult result,
-        string diagnosticId,
-        DiagnosticSeverity severity)
-    {
-        _ = result.Notification.Should().BeNull();
-        _ = result.Diagnostic.Should().NotBeNull();
-
-        _ = result.Diagnostic!.Id.Should().Be(diagnosticId);
-        _ = result.Diagnostic.Severity.Should().Be(severity);
-    }
-
-    private sealed class NotificationDiscoveryTestGenerator : IIncrementalGenerator
-    {
-        public List<NotificationDiscoveryResult> Results { get; } = [];
-
-        public List<NotificationDescriptor> Descriptors { get; } = [];
-
-        public void Initialize(IncrementalGeneratorInitializationContext context)
-        {
-            IncrementalValuesProvider<NotificationDiscoveryResult?> results =
-                context.SyntaxProvider.CreateSyntaxProvider(
-                    NotificationDiscovery.IsCandidate,
-                    NotificationDiscovery.DiscoverWithDiagnostics);
-
-            IncrementalValuesProvider<NotificationDescriptor?> descriptors =
-                context.SyntaxProvider.CreateSyntaxProvider(
-                    NotificationDiscovery.IsCandidate,
-                    NotificationDiscovery.Discover);
-
-            context.RegisterSourceOutput(
-                results,
-                (_, result) =>
-                {
-                    if (result is not null)
-                    {
-                        Results.Add(result);
-                    }
-                });
-
-            context.RegisterSourceOutput(
-                descriptors,
-                (_, descriptor) =>
-                {
-                    if (descriptor is not null)
-                    {
-                        Descriptors.Add(descriptor);
-                    }
-                });
-        }
-    }
 }

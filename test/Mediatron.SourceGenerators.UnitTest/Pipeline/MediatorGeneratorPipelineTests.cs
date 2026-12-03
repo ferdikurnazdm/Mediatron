@@ -1,97 +1,7 @@
-﻿
-using System.Collections.Immutable;
+﻿namespace Mediatron.SourceGenerators.UnitTest.Pipeline;
 
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.UnitTest.Discovery;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-
-namespace Mediatron.SourceGenerators.UnitTest;
-
-public sealed class MediatorGeneratorPipelineTests
+public sealed partial class MediatorGeneratorPipelineTests
 {
-    private const string ApplicationSource = """
-        using Mediatron;
-        using System.Threading;
-        using System.Threading.Tasks;
-
-        namespace Application;
-
-        public sealed record DeleteCommand : IRequest;
-
-        public sealed record CreateCommand : IRequest<int>;
-
-        public sealed record ProductCreatedEvent : INotification;
-
-        internal sealed class DeleteCommandHandler
-            : IRequestHandler<DeleteCommand>
-        {
-            public Task Handle(
-                DeleteCommand request,
-                CancellationToken cancellationToken)
-            {
-                return Task.CompletedTask;
-            }
-        }
-
-        internal sealed class CreateCommandHandler
-            : IRequestHandler<CreateCommand, int>
-        {
-            public Task<int> Handle(
-                CreateCommand request,
-                CancellationToken cancellationToken)
-            {
-                return Task.FromResult(42);
-            }
-        }
-        """;
-
-    private const string OpenVoidBehaviorSource = """
-        internal sealed class LoggingBehavior<TRequest>
-            : IPipelineBehavior<TRequest>
-            where TRequest : IRequest
-        {
-            public Task Handle(
-                TRequest request,
-                RequestHandlerDelegate next,
-                CancellationToken cancellationToken)
-            {
-                return next();
-            }
-        }
-        """;
-
-    private const string OpenResponseBehaviorSource = """
-        internal sealed class LoggingBehavior<TRequest, TResponse>
-            : IPipelineBehavior<TRequest, TResponse>
-            where TRequest : IRequest<TResponse>
-        {
-            public Task<TResponse> Handle(
-                TRequest request,
-                RequestHandlerDelegate<TResponse> next,
-                CancellationToken cancellationToken)
-            {
-                return next();
-            }
-        }
-        """;
-
-    private const string ClosedBehaviorSource = """
-        internal sealed class CreateBehavior
-            : IPipelineBehavior<CreateCommand, int>
-        {
-            public Task<int> Handle(
-                CreateCommand request,
-                RequestHandlerDelegate<int> next,
-                CancellationToken cancellationToken)
-            {
-                return next();
-            }
-        }
-        """;
-
     [Fact]
     public void Generate_WithoutBehaviors_PreservesDirectDispatch()
     {
@@ -111,6 +21,7 @@ public sealed class MediatorGeneratorPipelineTests
             Exactly.Twice());
 
         _ = generatedSource.Should().NotContain("PipelineExecutor");
+
         _ = generatedSource.Should().NotContain("IPipelineBehavior");
     }
 
@@ -314,12 +225,15 @@ public sealed class MediatorGeneratorPipelineTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED011");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
 
         string generatedSource = GetCombinedSource(result);
 
         _ = generatedSource.Should().NotContain("PipelineExecutor");
+
         _ = generatedSource.Should().NotContain("LoggingBehavior");
     }
 
@@ -351,12 +265,15 @@ public sealed class MediatorGeneratorPipelineTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
 
         string generatedSource = GetCombinedSource(result);
 
         _ = generatedSource.Should().NotContain("PipelineExecutor");
+
         _ = generatedSource.Should().NotContain("LoggingBehavior");
     }
 
@@ -388,37 +305,7 @@ public sealed class MediatorGeneratorPipelineTests
 
         // Assert
         _ = result.Diagnostics.Should().BeEmpty();
+
         _ = result.GeneratedTrees.Should().BeEmpty();
-    }
-
-    private static GeneratorDriverRunResult Generate(string source)
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
-        CSharpCompilation compilation =
-            DiscoveryCompilationFactory.Create(source, "Application.cs");
-
-        ImmutableArray<Diagnostic> compilationErrors = compilation
-            .GetDiagnostics(cancellationToken)
-            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToImmutableArray();
-
-        _ = compilationErrors.Should().BeEmpty();
-
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            new MediatorGenerator().AsSourceGenerator());
-
-        driver = driver.RunGenerators(compilation, cancellationToken);
-
-        return driver.GetRunResult();
-    }
-
-    private static string GetCombinedSource(GeneratorDriverRunResult result)
-    {
-        return string.Join(
-            "\n",
-            result.Results
-                .SelectMany(result => result.GeneratedSources)
-                .Select(source => source.SourceText.ToString()));
     }
 }

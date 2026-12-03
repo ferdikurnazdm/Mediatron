@@ -1,7 +1,4 @@
-﻿
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Models;
+﻿using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Models;
 
@@ -11,9 +8,14 @@ public sealed class NotificationHandlerDescriptorTests
     public void Constructor_WhenCalled_InitializesProperties()
     {
         // Arrange
-        const string serviceType = "global::Mediatron.INotificationHandler<ProductCreatedEvent>";
-        const string implementationType = "global::Application.ProductCreatedEventHandler";
-        const string serviceIdentity = "ProductCreatedEventHandlerIdentity";
+        const string serviceType =
+            "global::Mediatron.INotificationHandler<ProductCreatedEvent>";
+
+        const string implementationType =
+            "global::Application.ProductCreatedEventHandler";
+
+        const string serviceIdentity =
+            "ProductCreatedEventHandlerIdentity";
 
         // Act
         NotificationHandlerDescriptor descriptor = new(
@@ -23,7 +25,9 @@ public sealed class NotificationHandlerDescriptorTests
 
         // Assert
         _ = descriptor.ServiceType.Should().Be(serviceType);
+
         _ = descriptor.ImplementationType.Should().Be(implementationType);
+
         _ = descriptor.ServiceIdentity.Should().Be(serviceIdentity);
     }
 
@@ -31,8 +35,15 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenDescriptorsAreIdentical_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerDescriptor first = new("Service", "Handler", "Identity");
-        NotificationHandlerDescriptor second = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor first = new(
+            "Service",
+            "Handler",
+            "Identity");
+
+        NotificationHandlerDescriptor second = new(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -45,8 +56,15 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenServiceTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerDescriptor first = new("FirstService", "Handler", "Identity");
-        NotificationHandlerDescriptor second = new("SecondService", "Handler", "Identity");
+        NotificationHandlerDescriptor first = new(
+            "FirstService",
+            "Handler",
+            "Identity");
+
+        NotificationHandlerDescriptor second = new(
+            "SecondService",
+            "Handler",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -59,8 +77,15 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenImplementationTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerDescriptor first = new("Service", "FirstHandler", "Identity");
-        NotificationHandlerDescriptor second = new("Service", "SecondHandler", "Identity");
+        NotificationHandlerDescriptor first = new(
+            "Service",
+            "FirstHandler",
+            "Identity");
+
+        NotificationHandlerDescriptor second = new(
+            "Service",
+            "SecondHandler",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -73,8 +98,15 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenServiceIdentitiesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerDescriptor first = new("Service", "Handler", "FirstIdentity");
-        NotificationHandlerDescriptor second = new("Service", "Handler", "SecondIdentity");
+        NotificationHandlerDescriptor first = new(
+            "Service",
+            "Handler",
+            "FirstIdentity");
+
+        NotificationHandlerDescriptor second = new(
+            "Service",
+            "Handler",
+            "SecondIdentity");
 
         // Act
         bool result = first.Equals(second);
@@ -93,7 +125,10 @@ public sealed class NotificationHandlerDescriptorTests
         string serviceIdentity)
     {
         // Arrange
-        NotificationHandlerDescriptor first = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor first = new(
+            "Service",
+            "Handler",
+            "Identity");
 
         NotificationHandlerDescriptor second = new(
             serviceType,
@@ -111,7 +146,10 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenOtherDescriptorIsNull_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor descriptor = new(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(null);
@@ -124,7 +162,10 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenComparedWithSameInstance_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor descriptor = new(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(descriptor);
@@ -137,8 +178,15 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenComparedWithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
-        object other = new NotificationHandlerDescriptor("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor descriptor = new(
+            "Service",
+            "Handler",
+            "Identity");
+
+        object other = new NotificationHandlerDescriptor(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(other);
@@ -151,7 +199,11 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenComparedWithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor descriptor = new(
+            "Service",
+            "Handler",
+            "Identity");
+
         object other = new();
 
         // Act
@@ -165,8 +217,15 @@ public sealed class NotificationHandlerDescriptorTests
     public void Equals_WhenComparedWithRequestHandlerDescriptor_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
-        object other = new RequestHandlerDescriptor("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor descriptor = new(
+            "Service",
+            "Handler",
+            "Identity");
+
+        object other = new RequestHandlerDescriptor(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(other);
@@ -179,11 +238,19 @@ public sealed class NotificationHandlerDescriptorTests
     public void GetHashCode_WhenDescriptorsAreEqual_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationHandlerDescriptor first = new("Service", "Handler", "Identity");
-        NotificationHandlerDescriptor second = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor first = new(
+            "Service",
+            "Handler",
+            "Identity");
+
+        NotificationHandlerDescriptor second = new(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -194,10 +261,14 @@ public sealed class NotificationHandlerDescriptorTests
     public void GetHashCode_WhenCalledMultipleTimes_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationHandlerDescriptor descriptor = new("Service", "Handler", "Identity");
+        NotificationHandlerDescriptor descriptor = new(
+            "Service",
+            "Handler",
+            "Identity");
 
         // Act
         int firstHashCode = descriptor.GetHashCode();
+
         int secondHashCode = descriptor.GetHashCode();
 
         // Assert

@@ -1,12 +1,7 @@
-
-using FluentAssertions;
-
 using Mediatron.SourceGenerators.UnitTest.Helpers;
 using Mediatron.SourceGenerators.Utilities;
 
-using Microsoft.CodeAnalysis;
-
-namespace Mediatron.SourceGenerators.UnitTest;
+namespace Mediatron.SourceGenerators.UnitTest.General;
 
 public sealed class MediatorGeneratorTests
 {
@@ -23,6 +18,7 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         _ = result.Results.Single().GeneratedSources
@@ -46,7 +42,9 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -63,7 +61,9 @@ public sealed class MediatorGeneratorTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED007");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
 
         _ = source.Substring(
@@ -88,10 +88,13 @@ public sealed class MediatorGeneratorTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED008");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
 
         _ = diagnostic.GetMessage().Should().Contain("Application.ProductHandler");
+
         _ = diagnostic.GetMessage().Should().Contain("Application.DuplicateHandler");
 
         _ = result.Results.Single().GeneratedSources.Should().BeEmpty();
@@ -138,10 +141,12 @@ public sealed class MediatorGeneratorTests
                         GeneratedTestSources.VoidRequest;
 
         // Act
-        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+        Compilation compilation = GeneratedCompilationFactory
+            .GenerateCompilation(source);
 
         // Assert
-        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName(
+            "Mediatron.IMediator")!;
 
         _ = mediator.GetMembers("SendAsync")
             .OfType<IMethodSymbol>()
@@ -177,19 +182,23 @@ public sealed class MediatorGeneratorTests
             """;
 
         // Act
-        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+        Compilation compilation = GeneratedCompilationFactory
+            .GenerateCompilation(source);
 
         // Assert
-        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName(
+            "Mediatron.IMediator")!;
 
         IMethodSymbol method = mediator.GetMembers("SendAsync")
             .OfType<IMethodSymbol>()
             .Single();
 
         INamedTypeSymbol task = (INamedTypeSymbol)method.ReturnType;
+
         INamedTypeSymbol list = (INamedTypeSymbol)task.TypeArguments[0];
 
-        _ = list.TypeArguments[0].NullableAnnotation.Should().Be(NullableAnnotation.Annotated);
+        _ = list.TypeArguments[0].NullableAnnotation.Should()
+            .Be(NullableAnnotation.Annotated);
     }
 
     [Fact]
@@ -218,6 +227,7 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         string[] hints = result.Results.Single().GeneratedSources
@@ -283,6 +293,7 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         string[] hints = result.Results.Single().GeneratedSources
@@ -301,7 +312,6 @@ public sealed class MediatorGeneratorTests
             .Should().HaveCount(4);
     }
 
-
     [Fact]
     public void Generate_WhenOnlyNotificationExists_EmitsThreeSourceFiles()
     {
@@ -318,10 +328,12 @@ public sealed class MediatorGeneratorTests
             "global::Application.ProductCreatedEvent");
 
         // Act
-        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory
+            .Generate(source);
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         _ = result.Results.Single().GeneratedSources
@@ -347,10 +359,12 @@ public sealed class MediatorGeneratorTests
         """;
 
         // Act
-        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+        Compilation compilation = GeneratedCompilationFactory
+            .GenerateCompilation(source);
 
         // Assert
-        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName(
+            "Mediatron.IMediator")!;
 
         _ = mediator.GetMembers("PublishAsync")
             .OfType<IMethodSymbol>()
@@ -390,19 +404,26 @@ public sealed class MediatorGeneratorTests
         """;
 
         // Act
-        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory
+            .Generate(source);
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         string registration = GeneratedCompilationFactory.GetSource(
             result,
             "ServiceCollectionExtensions.g.cs");
 
-        _ = registration.Should().Contain("global::Application.FirstHandler", Exactly.Once());
-        _ = registration.Should().Contain("global::Application.SecondHandler", Exactly.Once());
-        _ = registration.Should().Contain("INotificationHandler<", Exactly.Twice());
+        _ = registration.Should().Contain(
+            "global::Application.FirstHandler", Exactly.Once());
+
+        _ = registration.Should().Contain(
+            "global::Application.SecondHandler", Exactly.Once());
+
+        _ = registration.Should().Contain(
+            "INotificationHandler<", Exactly.Twice());
     }
 
     [Fact]
@@ -430,6 +451,7 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         _ = result.Results.Single().GeneratedSources
@@ -456,13 +478,16 @@ public sealed class MediatorGeneratorTests
         """;
 
         // Act
-        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory
+            .Generate(source);
 
         // Assert
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED009");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
 
         _ = source.Substring(
@@ -486,13 +511,16 @@ public sealed class MediatorGeneratorTests
         """;
 
         // Act
-        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory
+            .Generate(source);
 
         // Assert
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED010");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
 
         _ = source.Substring(
@@ -525,6 +553,7 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED009");
 
         _ = result.Results.Single().GeneratedSources
@@ -550,7 +579,8 @@ public sealed class MediatorGeneratorTests
         Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
 
         // Assert
-        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName(
+            "Mediatron.IMediator")!;
 
         _ = mediator.GetMembers("SendAsync")
             .OfType<IMethodSymbol>()
@@ -583,7 +613,9 @@ public sealed class MediatorGeneratorTests
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
-        _ = result.Diagnostics.Should().ContainSingle(item => item.Id == "MED007");
+
+        _ = result.Diagnostics.Should().ContainSingle(item
+                => item.Id == "MED007");
 
         _ = result.Results.Single().GeneratedSources
             .Select(item => item.HintName)
@@ -621,10 +653,12 @@ public sealed class MediatorGeneratorTests
         """;
 
         // Act
-        Compilation compilation = GeneratedCompilationFactory.GenerateCompilation(source);
+        Compilation compilation = GeneratedCompilationFactory
+            .GenerateCompilation(source);
 
         // Assert
-        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName("Mediatron.IMediator")!;
+        INamedTypeSymbol mediator = compilation.GetTypeByMetadataName(
+            "Mediatron.IMediator")!;
 
         IMethodSymbol method = mediator.GetMembers("PublishAsync")
             .OfType<IMethodSymbol>()
@@ -649,7 +683,8 @@ public sealed class MediatorGeneratorTests
         """;
 
         // Act
-        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory
+            .Generate(source);
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
@@ -696,10 +731,12 @@ public sealed class MediatorGeneratorTests
             "global::Application.ProductEvent");
 
         // Act
-        GeneratorDriverRunResult result = GeneratedCompilationFactory.Generate(source);
+        GeneratorDriverRunResult result = GeneratedCompilationFactory
+            .Generate(source);
 
         // Assert
         _ = result.Results.Single().Exception.Should().BeNull();
+
         _ = result.Diagnostics.Should().BeEmpty();
 
         _ = result.Results.Single().GeneratedSources

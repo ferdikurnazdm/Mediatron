@@ -1,44 +1,17 @@
-﻿
-using System.Collections.Immutable;
-
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Discovery;
+﻿using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
-
-using Microsoft.CodeAnalysis;
 
 namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
-public sealed class BehaviorDiscoveryResultTests
+public sealed partial class BehaviorDiscoveryResultTests
 {
-    private static readonly BehaviorDescriptor FirstBehavior = new(
-        "global::Mediatron.IPipelineBehavior<global::Application.ProductCreateCommand>",
-        "global::Application.ProductCreateBehavior",
-        false);
-
-    private static readonly BehaviorDescriptor SecondBehavior = new(
-        "global::Mediatron.IPipelineBehavior<,>",
-        "global::Application.LoggingBehavior<,>",
-        true);
-
-#pragma warning disable RS2008 // Test-only diagnostic does not require release tracking.
-
-    private static readonly DiagnosticDescriptor TestDiagnosticDescriptor = new(
-        "MED999",
-        "Test diagnostic",
-        "Invalid pipeline behavior '{0}'",
-        "Mediatron.SourceGenerators",
-        DiagnosticSeverity.Error,
-        true);
-
-#pragma warning restore RS2008
 
     [Fact]
     public void Constructor_WithBehaviors_InitializesBehaviors()
     {
         // Arrange
-        ImmutableArray<BehaviorDescriptor> behaviors = [FirstBehavior, SecondBehavior];
+        ImmutableArray<BehaviorDescriptor> behaviors =
+            [FirstBehavior, SecondBehavior];
 
         // Act
         BehaviorDiscoveryResult result = new(
@@ -46,7 +19,10 @@ public sealed class BehaviorDiscoveryResultTests
             ImmutableArray<Diagnostic>.Empty);
 
         // Assert
-        _ = result.Behaviors.Should().Equal(FirstBehavior, SecondBehavior);
+        _ = result.Behaviors.Should().Equal(
+            FirstBehavior,
+            SecondBehavior);
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -54,7 +30,8 @@ public sealed class BehaviorDiscoveryResultTests
     public void Constructor_WithDiagnostics_InitializesDiagnostics()
     {
         // Arrange
-        Diagnostic diagnostic = CreateDiagnostic("InvalidBehavior");
+        Diagnostic diagnostic = CreateDiagnostic(
+            "InvalidBehavior");
 
         // Act
         BehaviorDiscoveryResult result = new(
@@ -63,14 +40,17 @@ public sealed class BehaviorDiscoveryResultTests
 
         // Assert
         _ = result.Behaviors.Should().BeEmpty();
-        _ = result.Diagnostics.Should().ContainSingle().Which.Should().Be(diagnostic);
+
+        _ = result.Diagnostics.Should().ContainSingle()
+            .Which.Should().Be(diagnostic);
     }
 
     [Fact]
     public void Constructor_WithBehaviorsAndDiagnostics_InitializesBothCollections()
     {
         // Arrange
-        Diagnostic diagnostic = CreateDiagnostic("InvalidBehavior");
+        Diagnostic diagnostic = CreateDiagnostic(
+            "InvalidBehavior");
 
         // Act
         BehaviorDiscoveryResult result = new(
@@ -78,8 +58,11 @@ public sealed class BehaviorDiscoveryResultTests
             [diagnostic]);
 
         // Assert
-        _ = result.Behaviors.Should().ContainSingle().Which.Should().Be(FirstBehavior);
-        _ = result.Diagnostics.Should().ContainSingle().Which.Should().Be(diagnostic);
+        _ = result.Behaviors.Should().ContainSingle()
+            .Which.Should().Be(FirstBehavior);
+
+        _ = result.Diagnostics.Should().ContainSingle()
+            .Which.Should().Be(diagnostic);
     }
 
     [Fact]
@@ -95,6 +78,7 @@ public sealed class BehaviorDiscoveryResultTests
 
         // Assert
         _ = result.Behaviors.IsDefault.Should().BeFalse();
+
         _ = result.Behaviors.Should().BeEmpty();
     }
 
@@ -111,6 +95,7 @@ public sealed class BehaviorDiscoveryResultTests
 
         // Assert
         _ = result.Diagnostics.IsDefault.Should().BeFalse();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -119,16 +104,20 @@ public sealed class BehaviorDiscoveryResultTests
     {
         // Arrange
         ImmutableArray<BehaviorDescriptor> behaviors = default;
+
         ImmutableArray<Diagnostic> diagnostics = default;
 
         // Act
-        BehaviorDiscoveryResult result = new(behaviors, diagnostics);
+        BehaviorDiscoveryResult result =
+            new(behaviors, diagnostics);
 
         // Assert
         _ = result.Behaviors.IsDefault.Should().BeFalse();
+
         _ = result.Diagnostics.IsDefault.Should().BeFalse();
 
         _ = result.Behaviors.Should().BeEmpty();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -136,7 +125,8 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithSameInstance_ReturnsTrue()
     {
         // Arrange
-        BehaviorDiscoveryResult result = new([FirstBehavior], []);
+        BehaviorDiscoveryResult result =
+            new([FirstBehavior], []);
 
         // Act
         bool isEqual = result.Equals(result);
@@ -149,7 +139,8 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithNull_ReturnsFalse()
     {
         // Arrange
-        BehaviorDiscoveryResult result = new([FirstBehavior], []);
+        BehaviorDiscoveryResult result =
+            new([FirstBehavior], []);
 
         // Act
         bool isEqual = result.Equals(null);
@@ -167,8 +158,15 @@ public sealed class BehaviorDiscoveryResultTests
             FirstBehavior.ImplementationType,
             FirstBehavior.IsOpenGeneric);
 
-        BehaviorDiscoveryResult first = new([FirstBehavior], []);
-        BehaviorDiscoveryResult second = new([equivalentBehavior], []);
+        BehaviorDiscoveryResult first =
+            new(
+                [FirstBehavior],
+                []);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [equivalentBehavior],
+                []);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -181,11 +179,21 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithEquivalentDiagnostics_ReturnsTrue()
     {
         // Arrange
-        Diagnostic firstDiagnostic = CreateDiagnostic("InvalidBehavior");
-        Diagnostic secondDiagnostic = CreateDiagnostic("InvalidBehavior");
+        Diagnostic firstDiagnostic =
+            CreateDiagnostic("InvalidBehavior");
 
-        BehaviorDiscoveryResult first = new([], [firstDiagnostic]);
-        BehaviorDiscoveryResult second = new([], [secondDiagnostic]);
+        Diagnostic secondDiagnostic =
+            CreateDiagnostic("InvalidBehavior");
+
+        BehaviorDiscoveryResult first =
+            new(
+                [],
+                [firstDiagnostic]);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [],
+                [secondDiagnostic]);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -222,8 +230,15 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithDifferentBehaviors_ReturnsFalse()
     {
         // Arrange
-        BehaviorDiscoveryResult first = new([FirstBehavior], []);
-        BehaviorDiscoveryResult second = new([SecondBehavior], []);
+        BehaviorDiscoveryResult first =
+            new(
+                [FirstBehavior],
+                []);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [SecondBehavior],
+                []);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -236,8 +251,15 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithDifferentBehaviorCounts_ReturnsFalse()
     {
         // Arrange
-        BehaviorDiscoveryResult first = new([FirstBehavior], []);
-        BehaviorDiscoveryResult second = new([FirstBehavior, SecondBehavior], []);
+        BehaviorDiscoveryResult first =
+            new(
+                [FirstBehavior],
+                []);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [FirstBehavior, SecondBehavior],
+                []);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -250,8 +272,15 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithDifferentBehaviorOrder_ReturnsFalse()
     {
         // Arrange
-        BehaviorDiscoveryResult first = new([FirstBehavior, SecondBehavior], []);
-        BehaviorDiscoveryResult second = new([SecondBehavior, FirstBehavior], []);
+        BehaviorDiscoveryResult first =
+            new(
+                [FirstBehavior, SecondBehavior],
+                []);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [SecondBehavior, FirstBehavior],
+                []);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -285,8 +314,15 @@ public sealed class BehaviorDiscoveryResultTests
         // Arrange
         Diagnostic diagnostic = CreateDiagnostic("InvalidBehavior");
 
-        BehaviorDiscoveryResult first = new([], []);
-        BehaviorDiscoveryResult second = new([], [diagnostic]);
+        BehaviorDiscoveryResult first =
+            new(
+                [],
+                []);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [],
+                [diagnostic]);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -299,11 +335,21 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithDifferentDiagnosticOrder_ReturnsFalse()
     {
         // Arrange
-        Diagnostic firstDiagnostic = CreateDiagnostic("FirstInvalidBehavior");
-        Diagnostic secondDiagnostic = CreateDiagnostic("SecondInvalidBehavior");
+        Diagnostic firstDiagnostic =
+            CreateDiagnostic("FirstInvalidBehavior");
 
-        BehaviorDiscoveryResult first = new([], [firstDiagnostic, secondDiagnostic]);
-        BehaviorDiscoveryResult second = new([], [secondDiagnostic, firstDiagnostic]);
+        Diagnostic secondDiagnostic =
+            CreateDiagnostic("SecondInvalidBehavior");
+
+        BehaviorDiscoveryResult first =
+            new(
+                [],
+                [firstDiagnostic, secondDiagnostic]);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [],
+                [secondDiagnostic, firstDiagnostic]);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -316,8 +362,15 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithDefaultAndEmptyCollections_ReturnsTrue()
     {
         // Arrange
-        BehaviorDiscoveryResult first = new(default, default);
-        BehaviorDiscoveryResult second = new([], []);
+        BehaviorDiscoveryResult first =
+            new(
+                default,
+                default);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [],
+                []);
 
         // Act
         bool isEqual = first.Equals(second);
@@ -330,9 +383,14 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        BehaviorDiscoveryResult result = new([FirstBehavior], []);
+        BehaviorDiscoveryResult result =
+            new(
+                [FirstBehavior],
+                []);
 
-        object other = new BehaviorDiscoveryResult([FirstBehavior], []);
+        object other = new BehaviorDiscoveryResult(
+            [FirstBehavior],
+            []);
 
         // Act
         bool isEqual = result.Equals(other);
@@ -345,7 +403,11 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        BehaviorDiscoveryResult result = new([FirstBehavior], []);
+        BehaviorDiscoveryResult result =
+            new(
+                [FirstBehavior],
+                []);
+
         object other = new();
 
         // Act
@@ -359,7 +421,11 @@ public sealed class BehaviorDiscoveryResultTests
     public void Equals_WithNullObject_ReturnsFalse()
     {
         // Arrange
-        BehaviorDiscoveryResult result = new([FirstBehavior], []);
+        BehaviorDiscoveryResult result =
+            new(
+                [FirstBehavior],
+                []);
+
         object? other = null;
 
         // Act
@@ -388,6 +454,7 @@ public sealed class BehaviorDiscoveryResultTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -398,11 +465,19 @@ public sealed class BehaviorDiscoveryResultTests
     public void GetHashCode_WithDefaultAndEmptyCollections_ReturnsSameHashCode()
     {
         // Arrange
-        BehaviorDiscoveryResult first = new(default, default);
-        BehaviorDiscoveryResult second = new([], []);
+        BehaviorDiscoveryResult first =
+            new(
+                default,
+                default);
+
+        BehaviorDiscoveryResult second =
+            new(
+                [],
+                []);
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -419,17 +494,10 @@ public sealed class BehaviorDiscoveryResultTests
 
         // Act
         int firstHashCode = result.GetHashCode();
+
         int secondHashCode = result.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
-    }
-
-    private static Diagnostic CreateDiagnostic(string behaviorName)
-    {
-        return Diagnostic.Create(
-            TestDiagnosticDescriptor,
-            Location.None,
-            behaviorName);
     }
 }

@@ -1,10 +1,4 @@
-﻿
-using System.Collections.Immutable;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-
-namespace Mediatron.SourceGenerators.UnitTest.Discovery;
+﻿namespace Mediatron.SourceGenerators.UnitTest.Helpers;
 
 internal static class DiscoveryCompilationFactory
 {

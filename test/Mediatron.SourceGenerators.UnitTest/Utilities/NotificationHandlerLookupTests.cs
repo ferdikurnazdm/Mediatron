@@ -1,26 +1,24 @@
-﻿
-using System.Collections.Immutable;
-
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Models;
+﻿using Mediatron.SourceGenerators.Models;
 using Mediatron.SourceGenerators.Utilities;
 
 namespace Mediatron.SourceGenerators.UnitTest.Utilities;
 
-public sealed class NotificationHandlerLookupTests
+public sealed partial class NotificationHandlerLookupTests
 {
     [Fact]
     public void GetHandlers_WhenLookupIsEmpty_ReturnsEmptyArray()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(Array.Empty<NotificationHandlerDescriptor>());
+        NotificationHandlerLookup lookup = new(
+            Array.Empty<NotificationHandlerDescriptor>());
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().BeEmpty();
+
         _ = result.IsDefault.Should().BeFalse();
     }
 
@@ -28,7 +26,8 @@ public sealed class NotificationHandlerLookupTests
     public void GetHandlers_WhenIdentityDoesNotExist_ReturnsEmptyArray()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         ImmutableArray<NotificationHandlerDescriptor> result =
@@ -44,13 +43,16 @@ public sealed class NotificationHandlerLookupTests
         // Arrange
         NotificationHandlerDescriptor handler = CreateHandler();
 
-        NotificationHandlerLookup lookup = new(new[] { handler });
+        NotificationHandlerLookup lookup = new(
+            new[] { handler });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle()
+
             .Which.Should().BeSameAs(handler);
     }
 
@@ -58,14 +60,21 @@ public sealed class NotificationHandlerLookupTests
     public void GetHandlers_WhenMultipleHandlersMatch_ReturnsAllMatchingHandlers()
     {
         // Arrange
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
-        NotificationHandlerDescriptor third = CreateHandler("ThirdHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        NotificationHandlerLookup lookup = new(new[] { first, second, third });
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        NotificationHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        NotificationHandlerLookup lookup = new(
+            new[] { first, second, third });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second, third);
@@ -83,7 +92,8 @@ public sealed class NotificationHandlerLookupTests
             "SecondHandler",
             "SecondIdentity");
 
-        NotificationHandlerLookup lookup = new(new[] { first, second });
+        NotificationHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
         ImmutableArray<NotificationHandlerDescriptor> result =
@@ -91,6 +101,7 @@ public sealed class NotificationHandlerLookupTests
 
         // Assert
         _ = result.Should().ContainSingle()
+
             .Which.Should().BeSameAs(first);
     }
 
@@ -99,12 +110,15 @@ public sealed class NotificationHandlerLookupTests
     {
         // Arrange
         NotificationHandlerDescriptor first = CreateHandler();
+
         NotificationHandlerDescriptor second = CreateHandler();
 
-        NotificationHandlerLookup lookup = new(new[] { first, second });
+        NotificationHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle();
@@ -120,10 +134,12 @@ public sealed class NotificationHandlerLookupTests
         NotificationHandlerDescriptor second = CreateHandler(
             serviceType: "ServiceB");
 
-        NotificationHandlerLookup lookup = new(new[] { first, second });
+        NotificationHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle();
@@ -139,10 +155,12 @@ public sealed class NotificationHandlerLookupTests
         NotificationHandlerDescriptor second = CreateHandler(
             serviceType: "ServiceA");
 
-        NotificationHandlerLookup lookup = new(new[] { first, second });
+        NotificationHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().ContainSingle()
@@ -153,14 +171,21 @@ public sealed class NotificationHandlerLookupTests
     public void GetHandlers_WhenHandlersAreUnordered_ReturnsHandlersOrderedByImplementationType()
     {
         // Arrange
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
-        NotificationHandlerDescriptor third = CreateHandler("ThirdHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        NotificationHandlerLookup lookup = new(new[] { third, first, second });
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        NotificationHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        NotificationHandlerLookup lookup = new(
+            new[] { third, first, second });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second, third);
@@ -170,10 +195,12 @@ public sealed class NotificationHandlerLookupTests
     public void GetHandlers_WhenIdentityDiffersOnlyByCase_ReturnsEmptyArray()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("identity");
 
         // Assert
         _ = result.Should().BeEmpty();
@@ -183,13 +210,18 @@ public sealed class NotificationHandlerLookupTests
     public void GetHandlers_WhenImplementationTypesDifferOnlyByCase_ReturnsBothHandlers()
     {
         // Arrange
-        NotificationHandlerDescriptor first = CreateHandler("Handler");
-        NotificationHandlerDescriptor second = CreateHandler("handler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("Handler");
 
-        NotificationHandlerLookup lookup = new(new[] { second, first });
+        NotificationHandlerDescriptor second =
+            CreateHandler("handler");
+
+        NotificationHandlerLookup lookup = new(
+            new[] { second, first });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second);
@@ -209,7 +241,8 @@ public sealed class NotificationHandlerLookupTests
             "SecondIdentity",
             "SecondService");
 
-        NotificationHandlerLookup lookup = new(new[] { first, second });
+        NotificationHandlerLookup lookup = new(
+            new[] { first, second });
 
         // Act
         ImmutableArray<NotificationHandlerDescriptor> firstResult =
@@ -230,14 +263,18 @@ public sealed class NotificationHandlerLookupTests
     public void GetHandlers_WhenMatchingAndUnrelatedHandlersExist_ReturnsAllMatchingHandlers()
     {
         // Arrange
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
+
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
 
         NotificationHandlerDescriptor unrelated = CreateHandler(
             "UnrelatedHandler",
             "UnrelatedIdentity");
 
-        NotificationHandlerLookup lookup = new(new[]
+        NotificationHandlerLookup lookup = new(
+            new[]
         {
             unrelated,
             second,
@@ -245,7 +282,8 @@ public sealed class NotificationHandlerLookupTests
         });
 
         // Act
-        ImmutableArray<NotificationHandlerDescriptor> result = lookup.GetHandlers("Identity");
+        ImmutableArray<NotificationHandlerDescriptor> result =
+            lookup.GetHandlers("Identity");
 
         // Assert
         _ = result.Should().Equal(first, second);
@@ -255,8 +293,11 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenLookupsAreEmpty_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerLookup first = new(Array.Empty<NotificationHandlerDescriptor>());
-        NotificationHandlerLookup second = new(Array.Empty<NotificationHandlerDescriptor>());
+        NotificationHandlerLookup first = new(
+            Array.Empty<NotificationHandlerDescriptor>());
+
+        NotificationHandlerLookup second = new(
+            Array.Empty<NotificationHandlerDescriptor>());
 
         // Act
         bool result = first.Equals(second);
@@ -269,8 +310,11 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenLookupsContainEquivalentHandlers_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerLookup first = new(new[] { CreateHandler() });
-        NotificationHandlerLookup second = new(new[] { CreateHandler() });
+        NotificationHandlerLookup first = new(
+            new[] { CreateHandler() });
+
+        NotificationHandlerLookup second = new(
+            new[] { CreateHandler() });
 
         // Act
         bool result = first.Equals(second);
@@ -283,11 +327,17 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenHandlerOrderIsDifferent_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerDescriptor firstHandler = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor secondHandler = CreateHandler("SecondHandler");
+        NotificationHandlerDescriptor firstHandler =
+            CreateHandler("FirstHandler");
 
-        NotificationHandlerLookup first = new(new[] { firstHandler, secondHandler });
-        NotificationHandlerLookup second = new(new[] { secondHandler, firstHandler });
+        NotificationHandlerDescriptor secondHandler =
+            CreateHandler("SecondHandler");
+
+        NotificationHandlerLookup first = new(
+            new[] { firstHandler, secondHandler });
+
+        NotificationHandlerLookup second = new(
+            new[] { secondHandler, firstHandler });
 
         // Act
         bool result = first.Equals(second);
@@ -308,8 +358,11 @@ public sealed class NotificationHandlerLookupTests
             "SecondHandler",
             "SecondIdentity");
 
-        NotificationHandlerLookup first = new(new[] { firstHandler, secondHandler });
-        NotificationHandlerLookup second = new(new[] { secondHandler, firstHandler });
+        NotificationHandlerLookup first = new(
+            new[] { firstHandler, secondHandler });
+
+        NotificationHandlerLookup second = new(
+            new[] { secondHandler, firstHandler });
 
         // Act
         bool result = first.Equals(second);
@@ -322,9 +375,11 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenOneLookupContainsDuplicateHandlers_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerLookup first = new(new[] { CreateHandler() });
+        NotificationHandlerLookup first = new(
+            new[] { CreateHandler() });
 
-        NotificationHandlerLookup second = new(new[]
+        NotificationHandlerLookup second = new(
+            new[]
         {
             CreateHandler(),
             CreateHandler()
@@ -341,8 +396,11 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenImplementationTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerLookup first = new(new[] { CreateHandler("FirstHandler") });
-        NotificationHandlerLookup second = new(new[] { CreateHandler("SecondHandler") });
+        NotificationHandlerLookup first = new(
+            new[] { CreateHandler("FirstHandler") });
+
+        NotificationHandlerLookup second = new(
+            new[] { CreateHandler("SecondHandler") });
 
         // Act
         bool result = first.Equals(second);
@@ -397,9 +455,11 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenHandlerCountsAreDifferent_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerLookup first = new(new[] { CreateHandler() });
+        NotificationHandlerLookup first = new(
+            new[] { CreateHandler() });
 
-        NotificationHandlerLookup second = new(new[]
+        NotificationHandlerLookup second = new(
+            new[]
         {
             CreateHandler(),
             CreateHandler("SecondHandler")
@@ -416,7 +476,8 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenComparedWithSameInstance_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         bool result = lookup.Equals(lookup);
@@ -429,7 +490,8 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenOtherLookupIsNull_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         bool result = lookup.Equals(null);
@@ -442,9 +504,11 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenComparedWithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
-        object other = new NotificationHandlerLookup(new[] { CreateHandler() });
+        object other = new NotificationHandlerLookup(
+            new[] { CreateHandler() });
 
         // Act
         bool result = lookup.Equals(other);
@@ -457,7 +521,8 @@ public sealed class NotificationHandlerLookupTests
     public void Equals_WhenComparedWithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         object other = new();
 
@@ -472,11 +537,15 @@ public sealed class NotificationHandlerLookupTests
     public void GetHashCode_WhenLookupsAreEqual_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationHandlerLookup first = new(new[] { CreateHandler() });
-        NotificationHandlerLookup second = new(new[] { CreateHandler() });
+        NotificationHandlerLookup first = new(
+            new[] { CreateHandler() });
+
+        NotificationHandlerLookup second = new(
+            new[] { CreateHandler() });
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -487,14 +556,21 @@ public sealed class NotificationHandlerLookupTests
     public void GetHashCode_WhenHandlerOrderIsDifferent_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationHandlerDescriptor firstHandler = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor secondHandler = CreateHandler("SecondHandler");
+        NotificationHandlerDescriptor firstHandler =
+            CreateHandler("FirstHandler");
 
-        NotificationHandlerLookup first = new(new[] { firstHandler, secondHandler });
-        NotificationHandlerLookup second = new(new[] { secondHandler, firstHandler });
+        NotificationHandlerDescriptor secondHandler =
+            CreateHandler("SecondHandler");
+
+        NotificationHandlerLookup first = new(
+            new[] { firstHandler, secondHandler });
+
+        NotificationHandlerLookup second = new(
+            new[] { secondHandler, firstHandler });
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -505,11 +581,15 @@ public sealed class NotificationHandlerLookupTests
     public void GetHashCode_WhenLookupsAreEmpty_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationHandlerLookup first = new(Array.Empty<NotificationHandlerDescriptor>());
-        NotificationHandlerLookup second = new(Array.Empty<NotificationHandlerDescriptor>());
+        NotificationHandlerLookup first = new(
+            Array.Empty<NotificationHandlerDescriptor>());
+
+        NotificationHandlerLookup second = new(
+            Array.Empty<NotificationHandlerDescriptor>());
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -520,24 +600,17 @@ public sealed class NotificationHandlerLookupTests
     public void GetHashCode_WhenCalledMultipleTimes_ReturnsSameHashCode()
     {
         // Arrange
-        NotificationHandlerLookup lookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup lookup = new(
+            new[] { CreateHandler() });
 
         // Act
         int firstHashCode = lookup.GetHashCode();
+
         int secondHashCode = lookup.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
     }
 
-    private static NotificationHandlerDescriptor CreateHandler(
-        string implementationType = "Handler",
-        string serviceIdentity = "Identity",
-        string serviceType = "Service")
-    {
-        return new NotificationHandlerDescriptor(
-            serviceType,
-            implementationType,
-            serviceIdentity);
-    }
+
 }

@@ -1,16 +1,10 @@
-﻿
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Diagnostics;
+﻿using Mediatron.SourceGenerators.Diagnostics;
 using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
-
 namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
-public sealed class NotificationDiscoveryResultTests
+public sealed partial class NotificationDiscoveryResultTests
 {
     [Fact]
     public void Success_WhenCalled_InitializesNotification()
@@ -19,10 +13,12 @@ public sealed class NotificationDiscoveryResultTests
         NotificationDescriptor notification = CreateNotification();
 
         // Act
-        NotificationDiscoveryResult result = NotificationDiscoveryResult.Success(notification);
+        NotificationDiscoveryResult result =
+            NotificationDiscoveryResult.Success(notification);
 
         // Assert
         _ = result.Notification.Should().BeSameAs(notification);
+
         _ = result.Diagnostic.Should().BeNull();
     }
 
@@ -33,10 +29,12 @@ public sealed class NotificationDiscoveryResultTests
         Diagnostic diagnostic = CreateDiagnostic();
 
         // Act
-        NotificationDiscoveryResult result = NotificationDiscoveryResult.Failure(diagnostic);
+        NotificationDiscoveryResult result =
+            NotificationDiscoveryResult.Failure(diagnostic);
 
         // Assert
         _ = result.Notification.Should().BeNull();
+
         _ = result.Diagnostic.Should().BeSameAs(diagnostic);
     }
 
@@ -62,10 +60,12 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult first =
-            NotificationDiscoveryResult.Success(CreateNotification("FirstNotification"));
+            NotificationDiscoveryResult.Success(
+                CreateNotification("FirstNotification"));
 
         NotificationDiscoveryResult second =
-            NotificationDiscoveryResult.Success(CreateNotification("SecondNotification"));
+            NotificationDiscoveryResult.Success(
+                CreateNotification("SecondNotification"));
 
         // Act
         bool result = first.Equals(second);
@@ -79,10 +79,12 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult first =
-            NotificationDiscoveryResult.Success(CreateNotification(serviceIdentity: "FirstIdentity"));
+            NotificationDiscoveryResult.Success(
+                CreateNotification(serviceIdentity: "FirstIdentity"));
 
         NotificationDiscoveryResult second =
-            NotificationDiscoveryResult.Success(CreateNotification(serviceIdentity: "SecondIdentity"));
+            NotificationDiscoveryResult.Success(
+                CreateNotification(serviceIdentity: "SecondIdentity"));
 
         // Act
         bool result = first.Equals(second);
@@ -96,10 +98,12 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult first =
-            NotificationDiscoveryResult.Failure(CreateDiagnostic());
+            NotificationDiscoveryResult.Failure(
+                CreateDiagnostic());
 
         NotificationDiscoveryResult second =
-            NotificationDiscoveryResult.Failure(CreateDiagnostic());
+            NotificationDiscoveryResult.Failure(
+                CreateDiagnostic());
 
         // Act
         bool result = first.Equals(second);
@@ -113,10 +117,12 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult first =
-            NotificationDiscoveryResult.Failure(CreateDiagnostic("FirstNotification"));
+            NotificationDiscoveryResult.Failure(
+                CreateDiagnostic("FirstNotification"));
 
         NotificationDiscoveryResult second =
-            NotificationDiscoveryResult.Failure(CreateDiagnostic("SecondNotification"));
+            NotificationDiscoveryResult.Failure(
+                CreateDiagnostic("SecondNotification"));
 
         // Act
         bool result = first.Equals(second);
@@ -222,9 +228,11 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult discoveryResult =
-            NotificationDiscoveryResult.Success(CreateNotification());
+            NotificationDiscoveryResult.Success(
+                CreateNotification());
 
-        object other = NotificationDiscoveryResult.Success(CreateNotification());
+        object other = NotificationDiscoveryResult.Success(
+            CreateNotification());
 
         // Act
         bool result = discoveryResult.Equals(other);
@@ -238,7 +246,8 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult discoveryResult =
-            NotificationDiscoveryResult.Success(CreateNotification());
+            NotificationDiscoveryResult.Success(
+                CreateNotification());
 
         object other = new();
 
@@ -254,13 +263,16 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult first =
-            NotificationDiscoveryResult.Success(CreateNotification());
+            NotificationDiscoveryResult.Success(
+                CreateNotification());
 
         NotificationDiscoveryResult second =
-            NotificationDiscoveryResult.Success(CreateNotification());
+            NotificationDiscoveryResult.Success(
+                CreateNotification());
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -279,6 +291,7 @@ public sealed class NotificationDiscoveryResultTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -290,48 +303,17 @@ public sealed class NotificationDiscoveryResultTests
     {
         // Arrange
         NotificationDiscoveryResult discoveryResult =
-            NotificationDiscoveryResult.Success(CreateNotification());
+            NotificationDiscoveryResult.Success(
+                CreateNotification());
 
         // Act
         int firstHashCode = discoveryResult.GetHashCode();
+
         int secondHashCode = discoveryResult.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
     }
 
-    private static NotificationDescriptor CreateNotification(
-        string notificationType = "Notification",
-        string serviceIdentity = "Identity")
-    {
-        return new NotificationDescriptor(
-            notificationType,
-            serviceIdentity);
-    }
 
-    private static Diagnostic CreateDiagnostic(
-        string notificationType = "Notification",
-        Location? location = null)
-    {
-        return Diagnostic.Create(
-            DiagnosticDescriptors.NonPublicNotification,
-            location ?? Location.None,
-            notificationType);
-    }
-
-    private static Location CreateLocation(
-        string filePath = "Notification.cs",
-        int startLine = 0)
-    {
-        TextSpan textSpan = new(startLine * 20, 12);
-
-        LinePositionSpan lineSpan = new(
-            new LinePosition(startLine, 0),
-            new LinePosition(startLine, 12));
-
-        return Location.Create(
-            filePath,
-            textSpan,
-            lineSpan);
-    }
 }

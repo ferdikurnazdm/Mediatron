@@ -1,37 +1,28 @@
-﻿
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Models;
+﻿using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Models;
 
-public sealed class BehaviorDescriptorTests
+public sealed partial class BehaviorDescriptorTests
 {
-    private const string ClosedServiceType =
-        "global::Mediatron.IPipelineBehavior<global::Application.ProductCreateCommand, int>";
-
-    private const string ClosedImplementationType =
-        "global::Application.ProductCreateBehavior";
-
-    private const string OpenServiceType =
-        "global::Mediatron.IPipelineBehavior<,>";
-
-    private const string OpenImplementationType =
-        "global::Application.LoggingBehavior<,>";
-
     [Fact]
     public void Constructor_WithClosedGenericBehavior_InitializesProperties()
     {
         // Arrange
         string serviceType = ClosedServiceType;
+
         string implementationType = ClosedImplementationType;
 
         // Act
-        BehaviorDescriptor descriptor = new(serviceType, implementationType, false);
+        BehaviorDescriptor descriptor = new(
+            serviceType,
+            implementationType,
+            false);
 
         // Assert
         _ = descriptor.ServiceType.Should().Be(serviceType);
+
         _ = descriptor.ImplementationType.Should().Be(implementationType);
+
         _ = descriptor.IsOpenGeneric.Should().BeFalse();
     }
 
@@ -40,14 +31,20 @@ public sealed class BehaviorDescriptorTests
     {
         // Arrange
         string serviceType = OpenServiceType;
+
         string implementationType = OpenImplementationType;
 
         // Act
-        BehaviorDescriptor descriptor = new(serviceType, implementationType, true);
+        BehaviorDescriptor descriptor = new(
+            serviceType,
+            implementationType,
+            true);
 
         // Assert
         _ = descriptor.ServiceType.Should().Be(serviceType);
+
         _ = descriptor.ImplementationType.Should().Be(implementationType);
+
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
     }
 
@@ -55,7 +52,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithSameInstance_ReturnsTrue()
     {
         // Arrange
-        BehaviorDescriptor descriptor = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor descriptor = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         // Act
         bool result = descriptor.Equals(descriptor);
@@ -68,7 +68,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithNull_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor descriptor = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor descriptor = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         // Act
         bool result = descriptor.Equals(null);
@@ -86,8 +89,15 @@ public sealed class BehaviorDescriptorTests
         bool isOpenGeneric)
     {
         // Arrange
-        BehaviorDescriptor first = new(serviceType, implementationType, isOpenGeneric);
-        BehaviorDescriptor second = new(serviceType, implementationType, isOpenGeneric);
+        BehaviorDescriptor first = new(
+            serviceType,
+            implementationType,
+            isOpenGeneric);
+
+        BehaviorDescriptor second = new(
+            serviceType,
+            implementationType,
+            isOpenGeneric);
 
         // Act
         bool result = first.Equals(second);
@@ -100,7 +110,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithDifferentServiceType_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor first = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor first = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         BehaviorDescriptor second = new(
             "global::Mediatron.IPipelineBehavior<global::Application.ProductDeleteCommand>",
@@ -118,7 +131,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithDifferentImplementationType_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor first = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor first = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         BehaviorDescriptor second = new(
             ClosedServiceType,
@@ -136,8 +152,15 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithDifferentIsOpenGeneric_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor first = new(OpenServiceType, OpenImplementationType, true);
-        BehaviorDescriptor second = new(OpenServiceType, OpenImplementationType, false);
+        BehaviorDescriptor first = new(
+            OpenServiceType,
+            OpenImplementationType,
+            true);
+
+        BehaviorDescriptor second = new(
+            OpenServiceType,
+            OpenImplementationType,
+            false);
 
         // Act
         bool result = first.Equals(second);
@@ -150,7 +173,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithDifferentServiceTypeCasing_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor first = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor first = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         BehaviorDescriptor second = new(
             ClosedServiceType.ToLowerInvariant(),
@@ -168,7 +194,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithDifferentImplementationTypeCasing_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor first = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor first = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         BehaviorDescriptor second = new(
             ClosedServiceType,
@@ -186,7 +215,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        BehaviorDescriptor descriptor = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor descriptor = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
 
         object other = new BehaviorDescriptor(
             ClosedServiceType,
@@ -204,7 +236,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor descriptor = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor descriptor = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
         object other = new();
 
         // Act
@@ -218,7 +253,10 @@ public sealed class BehaviorDescriptorTests
     public void Equals_WithNullObject_ReturnsFalse()
     {
         // Arrange
-        BehaviorDescriptor descriptor = new(ClosedServiceType, ClosedImplementationType, false);
+        BehaviorDescriptor descriptor = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
         object? other = null;
 
         // Act
@@ -237,11 +275,19 @@ public sealed class BehaviorDescriptorTests
         bool isOpenGeneric)
     {
         // Arrange
-        BehaviorDescriptor first = new(serviceType, implementationType, isOpenGeneric);
-        BehaviorDescriptor second = new(serviceType, implementationType, isOpenGeneric);
+        BehaviorDescriptor first = new(
+            serviceType,
+            implementationType,
+            isOpenGeneric);
+
+        BehaviorDescriptor second = new(
+            serviceType,
+            implementationType,
+            isOpenGeneric);
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -252,10 +298,14 @@ public sealed class BehaviorDescriptorTests
     public void GetHashCode_WithSameInstance_ReturnsConsistentHashCode()
     {
         // Arrange
-        BehaviorDescriptor descriptor = new(OpenServiceType, OpenImplementationType, true);
+        BehaviorDescriptor descriptor = new(
+            OpenServiceType,
+            OpenImplementationType,
+            true);
 
         // Act
         int firstHashCode = descriptor.GetHashCode();
+
         int secondHashCode = descriptor.GetHashCode();
 
         // Assert
@@ -266,9 +316,20 @@ public sealed class BehaviorDescriptorTests
     public void Distinct_WithEquivalentDescriptors_ReturnsUniqueDescriptors()
     {
         // Arrange
-        BehaviorDescriptor first = new(ClosedServiceType, ClosedImplementationType, false);
-        BehaviorDescriptor second = new(ClosedServiceType, ClosedImplementationType, false);
-        BehaviorDescriptor third = new(OpenServiceType, OpenImplementationType, true);
+        BehaviorDescriptor first = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
+
+        BehaviorDescriptor second = new(
+            ClosedServiceType,
+            ClosedImplementationType,
+            false);
+
+        BehaviorDescriptor third = new(
+            OpenServiceType,
+            OpenImplementationType,
+            true);
 
         BehaviorDescriptor[] descriptors = [first, second, third];
 
@@ -277,6 +338,7 @@ public sealed class BehaviorDescriptorTests
 
         // Assert
         _ = result.Should().HaveCount(2);
+
         _ = result.Should().Equal(first, third);
     }
 }

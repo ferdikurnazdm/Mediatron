@@ -1,14 +1,9 @@
-﻿
-using System.Collections.Immutable;
-
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Binding;
+﻿using Mediatron.SourceGenerators.Binding;
 using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Binding;
 
-public sealed class NotificationHandlerBinderGroupTests
+public sealed partial class NotificationHandlerBinderGroupTests
 {
     [Fact]
     public void Constructor_WhenCalled_InitializesProperties()
@@ -20,10 +15,12 @@ public sealed class NotificationHandlerBinderGroupTests
             ImmutableArray.Create(CreateHandler());
 
         // Act
-        NotificationHandlerBinderGroup group = new(notification, handlers);
+        NotificationHandlerBinderGroup group =
+            new(notification, handlers);
 
         // Assert
         _ = group.Notification.Should().BeSameAs(notification);
+
         _ = group.Handlers.Should().Equal(handlers);
     }
 
@@ -37,10 +34,12 @@ public sealed class NotificationHandlerBinderGroupTests
             ImmutableArray<NotificationHandlerDescriptor>.Empty;
 
         // Act
-        NotificationHandlerBinderGroup group = new(notification, handlers);
+        NotificationHandlerBinderGroup group =
+            new(notification, handlers);
 
         // Assert
         _ = group.Handlers.Should().BeEmpty();
+
         _ = group.Handlers.IsDefault.Should().BeFalse();
     }
 
@@ -53,10 +52,12 @@ public sealed class NotificationHandlerBinderGroupTests
         ImmutableArray<NotificationHandlerDescriptor> handlers = default;
 
         // Act
-        NotificationHandlerBinderGroup group = new(notification, handlers);
+        NotificationHandlerBinderGroup group =
+            new(notification, handlers);
 
         // Assert
         _ = group.Handlers.IsDefault.Should().BeFalse();
+
         _ = group.Handlers.Should().BeEmpty();
     }
 
@@ -64,16 +65,21 @@ public sealed class NotificationHandlerBinderGroupTests
     public void Constructor_WhenMultipleHandlersAreProvided_PreservesHandlerOrder()
     {
         // Arrange
-        NotificationDescriptor notification = CreateNotification();
+        NotificationDescriptor notification =
+            CreateNotification();
 
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
+
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
 
         ImmutableArray<NotificationHandlerDescriptor> handlers =
             ImmutableArray.Create(second, first);
 
         // Act
-        NotificationHandlerBinderGroup group = new(notification, handlers);
+        NotificationHandlerBinderGroup group =
+            new(notification, handlers);
 
         // Assert
         _ = group.Handlers.Should().Equal(second, first);
@@ -84,6 +90,7 @@ public sealed class NotificationHandlerBinderGroupTests
     {
         // Arrange
         NotificationHandlerBinderGroup first = CreateGroup();
+
         NotificationHandlerBinderGroup second = CreateGroup();
 
         // Act
@@ -145,11 +152,13 @@ public sealed class NotificationHandlerBinderGroupTests
 
         NotificationHandlerBinderGroup first = new(
             notification,
-            ImmutableArray.Create(CreateHandler("FirstHandler")));
+            ImmutableArray.Create(
+                CreateHandler("FirstHandler")));
 
         NotificationHandlerBinderGroup second = new(
             notification,
-            ImmutableArray.Create(CreateHandler("SecondHandler")));
+            ImmutableArray.Create(
+                CreateHandler("SecondHandler")));
 
         // Act
         bool result = first.Equals(second);
@@ -187,8 +196,11 @@ public sealed class NotificationHandlerBinderGroupTests
         // Arrange
         NotificationDescriptor notification = CreateNotification();
 
-        NotificationHandlerDescriptor firstHandler = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor secondHandler = CreateHandler("SecondHandler");
+        NotificationHandlerDescriptor firstHandler =
+            CreateHandler("FirstHandler");
+
+        NotificationHandlerDescriptor secondHandler =
+            CreateHandler("SecondHandler");
 
         NotificationHandlerBinderGroup first = new(
             notification,
@@ -321,10 +333,12 @@ public sealed class NotificationHandlerBinderGroupTests
     {
         // Arrange
         NotificationHandlerBinderGroup first = CreateGroup();
+
         NotificationHandlerBinderGroup second = CreateGroup();
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -349,6 +363,7 @@ public sealed class NotificationHandlerBinderGroupTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -369,6 +384,7 @@ public sealed class NotificationHandlerBinderGroupTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -389,6 +405,7 @@ public sealed class NotificationHandlerBinderGroupTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -403,34 +420,10 @@ public sealed class NotificationHandlerBinderGroupTests
 
         // Act
         int firstHashCode = group.GetHashCode();
+
         int secondHashCode = group.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
-    }
-
-    private static NotificationDescriptor CreateNotification(
-        string notificationType = "Notification",
-        string serviceIdentity = "Identity")
-    {
-        return new NotificationDescriptor(
-            notificationType,
-            serviceIdentity);
-    }
-
-    private static NotificationHandlerDescriptor CreateHandler(
-        string implementationType = "Handler")
-    {
-        return new NotificationHandlerDescriptor(
-            "Service",
-            implementationType,
-            "Identity");
-    }
-
-    private static NotificationHandlerBinderGroup CreateGroup()
-    {
-        return new NotificationHandlerBinderGroup(
-            CreateNotification(),
-            ImmutableArray.Create(CreateHandler()));
     }
 }

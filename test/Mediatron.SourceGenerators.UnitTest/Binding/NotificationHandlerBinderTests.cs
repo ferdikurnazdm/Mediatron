@@ -1,13 +1,10 @@
-﻿
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Binding;
+﻿using Mediatron.SourceGenerators.Binding;
 using Mediatron.SourceGenerators.Models;
 using Mediatron.SourceGenerators.Utilities;
 
 namespace Mediatron.SourceGenerators.UnitTest.Binding;
 
-public sealed class NotificationHandlerBinderTests
+public sealed partial class NotificationHandlerBinderTests
 {
     [Fact]
     public void Bind_WhenLookupIsEmpty_ReturnsGroupWithoutHandlers()
@@ -20,11 +17,15 @@ public sealed class NotificationHandlerBinderTests
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Notification.Should().BeSameAs(notification);
+
         _ = result.Handlers.Should().BeEmpty();
+
         _ = result.Handlers.IsDefault.Should().BeFalse();
     }
 
@@ -33,13 +34,17 @@ public sealed class NotificationHandlerBinderTests
     {
         // Arrange
         NotificationDescriptor notification = CreateNotification();
+
         NotificationHandlerDescriptor handler = CreateHandler();
 
-        NotificationHandlerLookup lookup = new(new[] { handler });
+        NotificationHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Notification.Should().BeSameAs(notification);
@@ -52,13 +57,20 @@ public sealed class NotificationHandlerBinderTests
     public void Bind_WhenMultipleHandlersMatch_ReturnsGroupWithAllHandlers()
     {
         // Arrange
-        NotificationDescriptor notification = CreateNotification();
+        NotificationDescriptor notification =
+            CreateNotification();
 
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
-        NotificationHandlerDescriptor third = CreateHandler("ThirdHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        NotificationHandlerLookup lookup = new(new[] { first, second, third });
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        NotificationHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        NotificationHandlerLookup lookup =
+            new(new[] { first, second, third });
 
         // Act
         NotificationHandlerBinderGroup result =
@@ -66,6 +78,7 @@ public sealed class NotificationHandlerBinderTests
 
         // Assert
         _ = result.Notification.Should().BeSameAs(notification);
+
         _ = result.Handlers.Should().Equal(first, second, third);
     }
 
@@ -78,14 +91,18 @@ public sealed class NotificationHandlerBinderTests
         NotificationHandlerDescriptor handler = CreateHandler(
             serviceIdentity: "DifferentIdentity");
 
-        NotificationHandlerLookup lookup = new(new[] { handler });
+        NotificationHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Notification.Should().BeSameAs(notification);
+
         _ = result.Handlers.Should().BeEmpty();
     }
 
@@ -93,16 +110,21 @@ public sealed class NotificationHandlerBinderTests
     public void Bind_WhenMatchingAndUnrelatedHandlersExist_ReturnsOnlyMatchingHandlers()
     {
         // Arrange
-        NotificationDescriptor notification = CreateNotification();
+        NotificationDescriptor notification =
+            CreateNotification();
 
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
+
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
 
         NotificationHandlerDescriptor unrelated = CreateHandler(
             "UnrelatedHandler",
             "UnrelatedIdentity");
 
-        NotificationHandlerLookup lookup = new(new[]
+        NotificationHandlerLookup lookup =
+            new(new[]
         {
             first,
             unrelated,
@@ -111,7 +133,9 @@ public sealed class NotificationHandlerBinderTests
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Handlers.Should().Equal(first, second);
@@ -124,13 +148,17 @@ public sealed class NotificationHandlerBinderTests
         NotificationDescriptor notification = CreateNotification();
 
         NotificationHandlerDescriptor first = CreateHandler();
+
         NotificationHandlerDescriptor second = CreateHandler();
 
-        NotificationHandlerLookup lookup = new(new[] { first, second });
+        NotificationHandlerLookup lookup =
+            new(new[] { first, second });
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Handlers.Should().ContainSingle();
@@ -140,17 +168,26 @@ public sealed class NotificationHandlerBinderTests
     public void Bind_WhenHandlersAreUnordered_ReturnsHandlersInDeterministicOrder()
     {
         // Arrange
-        NotificationDescriptor notification = CreateNotification();
+        NotificationDescriptor notification =
+            CreateNotification();
 
-        NotificationHandlerDescriptor first = CreateHandler("FirstHandler");
-        NotificationHandlerDescriptor second = CreateHandler("SecondHandler");
-        NotificationHandlerDescriptor third = CreateHandler("ThirdHandler");
+        NotificationHandlerDescriptor first =
+            CreateHandler("FirstHandler");
 
-        NotificationHandlerLookup lookup = new(new[] { third, first, second });
+        NotificationHandlerDescriptor second =
+            CreateHandler("SecondHandler");
+
+        NotificationHandlerDescriptor third =
+            CreateHandler("ThirdHandler");
+
+        NotificationHandlerLookup lookup =
+            new(new[] { third, first, second });
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Handlers.Should().Equal(first, second, third);
@@ -166,11 +203,14 @@ public sealed class NotificationHandlerBinderTests
         NotificationHandlerDescriptor handler = CreateHandler(
             serviceIdentity: "identity");
 
-        NotificationHandlerLookup lookup = new(new[] { handler });
+        NotificationHandlerLookup lookup =
+            new(new[] { handler });
 
         // Act
         NotificationHandlerBinderGroup result =
-            NotificationHandlerBinder.Bind(notification, lookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                lookup);
 
         // Assert
         _ = result.Handlers.Should().BeEmpty();
@@ -198,14 +238,19 @@ public sealed class NotificationHandlerBinderTests
             "SecondIdentity",
             "SecondService");
 
-        NotificationHandlerLookup lookup = new(new[] { firstHandler, secondHandler });
+        NotificationHandlerLookup lookup =
+            new(new[] { firstHandler, secondHandler });
 
         // Act
         NotificationHandlerBinderGroup first =
-            NotificationHandlerBinder.Bind(firstNotification, lookup);
+            NotificationHandlerBinder.Bind(
+                firstNotification,
+                lookup);
 
         NotificationHandlerBinderGroup second =
-            NotificationHandlerBinder.Bind(secondNotification, lookup);
+            NotificationHandlerBinder.Bind(
+                secondNotification,
+                lookup);
 
         // Assert
         _ = first.Handlers.Should().ContainSingle()
@@ -219,21 +264,32 @@ public sealed class NotificationHandlerBinderTests
     public void Bind_WhenInputsAreEquivalent_ReturnsEquivalentGroups()
     {
         // Arrange
-        NotificationDescriptor firstNotification = CreateNotification();
-        NotificationDescriptor secondNotification = CreateNotification();
+        NotificationDescriptor firstNotification =
+            CreateNotification();
 
-        NotificationHandlerLookup firstLookup = new(new[] { CreateHandler() });
-        NotificationHandlerLookup secondLookup = new(new[] { CreateHandler() });
+        NotificationDescriptor secondNotification =
+            CreateNotification();
+
+        NotificationHandlerLookup firstLookup =
+            new(new[] { CreateHandler() });
+
+        NotificationHandlerLookup secondLookup =
+            new(new[] { CreateHandler() });
 
         // Act
         NotificationHandlerBinderGroup first =
-            NotificationHandlerBinder.Bind(firstNotification, firstLookup);
+            NotificationHandlerBinder.Bind(
+                firstNotification,
+                firstLookup);
 
         NotificationHandlerBinderGroup second =
-            NotificationHandlerBinder.Bind(secondNotification, secondLookup);
+            NotificationHandlerBinder.Bind(
+                secondNotification,
+                secondLookup);
 
         // Assert
         _ = first.Equals(second).Should().BeTrue();
+
         _ = first.GetHashCode().Should().Be(second.GetHashCode());
     }
 
@@ -243,12 +299,14 @@ public sealed class NotificationHandlerBinderTests
         // Arrange
         NotificationDescriptor notification = CreateNotification();
 
-        NotificationHandlerLookup firstLookup = new(new[]
+        NotificationHandlerLookup firstLookup =
+            new(new[]
         {
             CreateHandler()
         });
 
-        NotificationHandlerLookup secondLookup = new(new[]
+        NotificationHandlerLookup secondLookup =
+            new(new[]
         {
             CreateHandler(),
             CreateHandler("SecondHandler")
@@ -256,14 +314,20 @@ public sealed class NotificationHandlerBinderTests
 
         // Act
         NotificationHandlerBinderGroup first =
-            NotificationHandlerBinder.Bind(notification, firstLookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                firstLookup);
 
         NotificationHandlerBinderGroup second =
-            NotificationHandlerBinder.Bind(notification, secondLookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                secondLookup);
 
         // Assert
         _ = first.Equals(second).Should().BeFalse();
+
         _ = first.Handlers.Should().ContainSingle();
+
         _ = second.Handlers.Should().HaveCount(2);
     }
 
@@ -271,25 +335,34 @@ public sealed class NotificationHandlerBinderTests
     public void Bind_WhenHandlerIsRemoved_PreservesNotificationWithoutHandlers()
     {
         // Arrange
-        NotificationDescriptor notification = CreateNotification();
+        NotificationDescriptor notification =
+            CreateNotification();
 
-        NotificationHandlerLookup firstLookup = new(new[] { CreateHandler() });
+        NotificationHandlerLookup firstLookup =
+            new(new[] { CreateHandler() });
 
-        NotificationHandlerLookup secondLookup = new(
+        NotificationHandlerLookup secondLookup =
+            new(
             Array.Empty<NotificationHandlerDescriptor>());
 
         // Act
         NotificationHandlerBinderGroup first =
-            NotificationHandlerBinder.Bind(notification, firstLookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                firstLookup);
 
         NotificationHandlerBinderGroup second =
-            NotificationHandlerBinder.Bind(notification, secondLookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                secondLookup);
 
         // Assert
         _ = first.Handlers.Should().ContainSingle();
+
         _ = second.Handlers.Should().BeEmpty();
 
         _ = second.Notification.Should().BeSameAs(notification);
+
         _ = first.Equals(second).Should().BeFalse();
     }
 
@@ -297,47 +370,38 @@ public sealed class NotificationHandlerBinderTests
     public void Bind_WhenUnrelatedHandlerIsAdded_ReturnsEquivalentGroup()
     {
         // Arrange
-        NotificationDescriptor notification = CreateNotification();
+        NotificationDescriptor notification =
+            CreateNotification();
 
-        NotificationHandlerDescriptor handler = CreateHandler();
+        NotificationHandlerDescriptor handler =
+            CreateHandler();
 
-        NotificationHandlerLookup firstLookup = new(new[] { handler });
+        NotificationHandlerLookup firstLookup =
+            new(new[] { handler });
 
-        NotificationHandlerLookup secondLookup = new(new[]
+        NotificationHandlerLookup secondLookup =
+            new(new[]
         {
             handler,
-            CreateHandler("UnrelatedHandler", "UnrelatedIdentity")
+            CreateHandler(
+                "UnrelatedHandler",
+                "UnrelatedIdentity")
         });
 
         // Act
         NotificationHandlerBinderGroup first =
-            NotificationHandlerBinder.Bind(notification, firstLookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                firstLookup);
 
         NotificationHandlerBinderGroup second =
-            NotificationHandlerBinder.Bind(notification, secondLookup);
+            NotificationHandlerBinder.Bind(
+                notification,
+                secondLookup);
 
         // Assert
         _ = first.Equals(second).Should().BeTrue();
+
         _ = first.GetHashCode().Should().Be(second.GetHashCode());
-    }
-
-    private static NotificationDescriptor CreateNotification(
-        string notificationType = "Notification",
-        string serviceIdentity = "Identity")
-    {
-        return new NotificationDescriptor(
-            notificationType,
-            serviceIdentity);
-    }
-
-    private static NotificationHandlerDescriptor CreateHandler(
-        string implementationType = "Handler",
-        string serviceIdentity = "Identity",
-        string serviceType = "INotificationHandler<Notification>")
-    {
-        return new NotificationHandlerDescriptor(
-            serviceType,
-            implementationType,
-            serviceIdentity);
     }
 }

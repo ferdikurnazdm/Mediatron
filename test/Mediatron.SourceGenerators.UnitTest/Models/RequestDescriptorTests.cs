@@ -1,6 +1,4 @@
-﻿using FluentAssertions;
-
-using Mediatron.SourceGenerators.Models;
+﻿using Mediatron.SourceGenerators.Models;
 
 namespace Mediatron.SourceGenerators.UnitTest.Models;
 
@@ -10,9 +8,14 @@ public sealed class RequestDescriptorTests
     public void Constructor_WhenCalled_InitializesProperties()
     {
         // Arrange
-        const string requestType = "global::Application.CreateProductCommand";
-        const string responseType = "int";
-        const string serviceIdentity = "CreateProductHandlerIdentity";
+        const string requestType =
+            "global::Application.CreateProductCommand";
+
+        const string responseType =
+            "int";
+
+        const string serviceIdentity =
+            "CreateProductHandlerIdentity";
 
         // Act
         RequestDescriptor descriptor = new(
@@ -22,7 +25,9 @@ public sealed class RequestDescriptorTests
 
         // Assert
         _ = descriptor.RequestType.Should().Be(requestType);
+
         _ = descriptor.ResponseType.Should().Be(responseType);
+
         _ = descriptor.ServiceIdentity.Should().Be(serviceIdentity);
     }
 
@@ -62,8 +67,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenDescriptorsAreIdentical_ReturnsTrue()
     {
         // Arrange
-        RequestDescriptor first = new("Request", "Response", "Identity");
-        RequestDescriptor second = new("Request", "Response", "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            "Response",
+            "Identity");
+
+        RequestDescriptor second = new(
+            "Request",
+            "Response",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -76,8 +88,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenRequestTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor first = new("FirstRequest", "Response", "Identity");
-        RequestDescriptor second = new("SecondRequest", "Response", "Identity");
+        RequestDescriptor first = new(
+            "FirstRequest",
+            "Response",
+            "Identity");
+
+        RequestDescriptor second = new(
+            "SecondRequest",
+            "Response",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -90,8 +109,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenResponseTypesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor first = new("Request", "int", "Identity");
-        RequestDescriptor second = new("Request", "string", "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            "int",
+            "Identity");
+
+        RequestDescriptor second = new(
+            "Request",
+            "string",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -104,8 +130,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenServiceIdentitiesAreDifferent_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor first = new("Request", "Response", "FirstIdentity");
-        RequestDescriptor second = new("Request", "Response", "SecondIdentity");
+        RequestDescriptor first = new(
+            "Request",
+            "Response",
+            "FirstIdentity");
+
+        RequestDescriptor second = new(
+            "Request",
+            "Response",
+            "SecondIdentity");
 
         // Act
         bool result = first.Equals(second);
@@ -118,7 +151,10 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenOtherDescriptorIsNull_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor descriptor = new("Request", "Response", "Identity");
+        RequestDescriptor descriptor = new(
+            "Request",
+            "Response",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(null);
@@ -131,8 +167,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenResponseTypesAreBothNull_ReturnsTrue()
     {
         // Arrange
-        RequestDescriptor first = new("Request", null, "Identity");
-        RequestDescriptor second = new("Request", null, "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            null,
+            "Identity");
+
+        RequestDescriptor second = new(
+            "Request",
+            null,
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -145,8 +188,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenOnlyOneResponseTypeIsNull_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor first = new("Request", null, "Identity");
-        RequestDescriptor second = new("Request", "Response", "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            null,
+            "Identity");
+
+        RequestDescriptor second = new(
+            "Request",
+            "Response",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -159,8 +209,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenComparedWithEquivalentObject_ReturnsTrue()
     {
         // Arrange
-        RequestDescriptor descriptor = new("Request", "Response", "Identity");
-        object other = new RequestDescriptor("Request", "Response", "Identity");
+        RequestDescriptor descriptor = new(
+            "Request",
+            "Response",
+            "Identity");
+
+        object other = new RequestDescriptor(
+            "Request",
+            "Response",
+            "Identity");
 
         // Act
         bool result = descriptor.Equals(other);
@@ -173,7 +230,10 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenComparedWithDifferentObjectType_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor descriptor = new("Request", "Response", "Identity");
+        RequestDescriptor descriptor = new(
+            "Request",
+            "Response",
+            "Identity");
         object other = new();
 
         // Act
@@ -187,8 +247,15 @@ public sealed class RequestDescriptorTests
     public void Equals_WhenRequestTypesDifferOnlyByCase_ReturnsFalse()
     {
         // Arrange
-        RequestDescriptor first = new("Request", "Response", "Identity");
-        RequestDescriptor second = new("request", "Response", "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            "Response",
+            "Identity");
+
+        RequestDescriptor second = new(
+            "request",
+            "Response",
+            "Identity");
 
         // Act
         bool result = first.Equals(second);
@@ -201,11 +268,19 @@ public sealed class RequestDescriptorTests
     public void GetHashCode_WhenDescriptorsAreEqual_ReturnsSameHashCode()
     {
         // Arrange
-        RequestDescriptor first = new("Request", "Response", "Identity");
-        RequestDescriptor second = new("Request", "Response", "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            "Response",
+            "Identity");
+
+        RequestDescriptor second = new(
+            "Request",
+            "Response",
+            "Identity");
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -216,11 +291,19 @@ public sealed class RequestDescriptorTests
     public void GetHashCode_WhenEqualDescriptorsHaveNullResponse_ReturnsSameHashCode()
     {
         // Arrange
-        RequestDescriptor first = new("Request", null, "Identity");
-        RequestDescriptor second = new("Request", null, "Identity");
+        RequestDescriptor first = new(
+            "Request",
+            null,
+            "Identity");
+
+        RequestDescriptor second = new(
+            "Request",
+            null,
+            "Identity");
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -231,10 +314,14 @@ public sealed class RequestDescriptorTests
     public void GetHashCode_WhenCalledMultipleTimes_ReturnsSameHashCode()
     {
         // Arrange
-        RequestDescriptor descriptor = new("Request", "Response", "Identity");
+        RequestDescriptor descriptor = new(
+            "Request",
+            "Response",
+            "Identity");
 
         // Act
         int firstHashCode = descriptor.GetHashCode();
+
         int secondHashCode = descriptor.GetHashCode();
 
         // Assert

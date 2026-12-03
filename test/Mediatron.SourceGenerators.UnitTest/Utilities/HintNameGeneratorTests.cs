@@ -1,6 +1,4 @@
-﻿using FluentAssertions;
-
-using Mediatron.SourceGenerators.Utilities;
+﻿using Mediatron.SourceGenerators.Utilities;
 
 namespace Mediatron.SourceGenerators.UnitTest.Utilities;
 
@@ -79,11 +77,15 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         const string firstType = "global::Products.CreateCommand";
+
         const string secondType = "global::Customers.CreateCommand";
 
         // Act
-        string firstHintName = HintNameGenerator.CreateRequestHintName(firstType);
-        string secondHintName = HintNameGenerator.CreateRequestHintName(secondType);
+        string firstHintName = HintNameGenerator
+            .CreateRequestHintName(firstType);
+
+        string secondHintName = HintNameGenerator
+            .CreateRequestHintName(secondType);
 
         // Assert
         _ = firstHintName.Should().NotBe(secondHintName);
@@ -94,11 +96,15 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         const string firstType = "global::Application.GetProduct.Query";
+
         const string secondType = "global::Application.GetCustomer.Query";
 
         // Act
-        string firstHintName = HintNameGenerator.CreateRequestHintName(firstType);
-        string secondHintName = HintNameGenerator.CreateRequestHintName(secondType);
+        string firstHintName = HintNameGenerator
+            .CreateRequestHintName(firstType);
+
+        string secondHintName = HintNameGenerator
+            .CreateRequestHintName(secondType);
 
         // Assert
         _ = firstHintName.Should().NotBe(secondHintName);
@@ -109,11 +115,15 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         const string firstType = "global::Application.ProductQuery";
+
         const string secondType = "global::Application.productQuery";
 
         // Act
-        string firstHintName = HintNameGenerator.CreateRequestHintName(firstType);
-        string secondHintName = HintNameGenerator.CreateRequestHintName(secondType);
+        string firstHintName = HintNameGenerator
+            .CreateRequestHintName(firstType);
+
+        string secondHintName = HintNameGenerator
+            .CreateRequestHintName(secondType);
 
         // Assert
         bool result = string.Equals(
@@ -129,11 +139,15 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         const string firstType = "global::Application.My_Request";
+
         const string secondType = "global::Application.My_005F_Request";
 
         // Act
-        string firstHintName = HintNameGenerator.CreateRequestHintName(firstType);
-        string secondHintName = HintNameGenerator.CreateRequestHintName(secondType);
+        string firstHintName = HintNameGenerator
+            .CreateRequestHintName(firstType);
+
+        string secondHintName = HintNameGenerator
+            .CreateRequestHintName(secondType);
 
         // Assert
         _ = firstHintName.Should().NotBe(secondHintName);
@@ -144,11 +158,15 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         const string firstType = "global::Application.CreateProductCommand";
+
         const string secondType = "Application.CreateProductCommand";
 
         // Act
-        string firstHintName = HintNameGenerator.CreateRequestHintName(firstType);
-        string secondHintName = HintNameGenerator.CreateRequestHintName(secondType);
+        string firstHintName = HintNameGenerator
+            .CreateRequestHintName(firstType);
+
+        string secondHintName = HintNameGenerator
+            .CreateRequestHintName(secondType);
 
         // Assert
         _ = firstHintName.Should().Be(secondHintName);
@@ -161,8 +179,11 @@ public sealed class HintNameGeneratorTests
         const string requestType = "global::Application.GetProduct.Query";
 
         // Act
-        string firstHintName = HintNameGenerator.CreateRequestHintName(requestType);
-        string secondHintName = HintNameGenerator.CreateRequestHintName(requestType);
+        string firstHintName = HintNameGenerator
+            .CreateRequestHintName(requestType);
+
+        string secondHintName = HintNameGenerator
+            .CreateRequestHintName(requestType);
 
         // Assert
         _ = firstHintName.Should().Be(secondHintName);
@@ -278,11 +299,15 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenCalledMultipleTimes_ReturnsIdenticalHintName()
     {
         // Arrange
-        const string notificationType = "global::Application.ProductCreatedEvent";
+        const string notificationType =
+            "global::Application.ProductCreatedEvent";
 
         // Act
-        string first = HintNameGenerator.CreateNotificationHintName(notificationType);
-        string second = HintNameGenerator.CreateNotificationHintName(notificationType);
+        string first = HintNameGenerator
+            .CreateNotificationHintName(notificationType);
+
+        string second = HintNameGenerator
+            .CreateNotificationHintName(notificationType);
 
         // Assert
         _ = first.Should().Be(second);
@@ -292,12 +317,18 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenGlobalPrefixDiffers_ReturnsIdenticalHintName()
     {
         // Arrange
-        const string firstType = "global::Application.ProductCreatedEvent";
-        const string secondType = "Application.ProductCreatedEvent";
+        const string firstType =
+            "global::Application.ProductCreatedEvent";
+
+        const string secondType =
+            "Application.ProductCreatedEvent";
 
         // Act
-        string first = HintNameGenerator.CreateNotificationHintName(firstType);
-        string second = HintNameGenerator.CreateNotificationHintName(secondType);
+        string first = HintNameGenerator
+            .CreateNotificationHintName(firstType);
+
+        string second = HintNameGenerator
+            .CreateNotificationHintName(secondType);
 
         // Assert
         _ = first.Should().Be(second);
@@ -307,12 +338,18 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenNamespacesAreDifferent_ReturnsDistinctHintNames()
     {
         // Arrange
-        const string firstType = "global::Products.CreatedEvent";
-        const string secondType = "global::Customers.CreatedEvent";
+        const string firstType =
+            "global::Products.CreatedEvent";
+
+        const string secondType =
+            "global::Customers.CreatedEvent";
 
         // Act
-        string first = HintNameGenerator.CreateNotificationHintName(firstType);
-        string second = HintNameGenerator.CreateNotificationHintName(secondType);
+        string first = HintNameGenerator
+            .CreateNotificationHintName(firstType);
+
+        string second = HintNameGenerator
+            .CreateNotificationHintName(secondType);
 
         // Assert
         bool result = string.Equals(
@@ -327,12 +364,18 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenNestedContainersAreDifferent_ReturnsDistinctHintNames()
     {
         // Arrange
-        const string firstType = "global::Application.ProductEvents.Created";
-        const string secondType = "global::Application.CustomerEvents.Created";
+        const string firstType =
+            "global::Application.ProductEvents.Created";
+
+        const string secondType =
+            "global::Application.CustomerEvents.Created";
 
         // Act
-        string first = HintNameGenerator.CreateNotificationHintName(firstType);
-        string second = HintNameGenerator.CreateNotificationHintName(secondType);
+        string first = HintNameGenerator
+            .CreateNotificationHintName(firstType);
+
+        string second = HintNameGenerator
+            .CreateNotificationHintName(secondType);
 
         // Assert
         bool result = string.Equals(
@@ -347,12 +390,18 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenNamesDifferOnlyByCase_ReturnsDistinctHintNames()
     {
         // Arrange
-        const string firstType = "global::Application.ProductEvent";
-        const string secondType = "global::Application.productEvent";
+        const string firstType =
+            "global::Application.ProductEvent";
+
+        const string secondType =
+            "global::Application.productEvent";
 
         // Act
-        string first = HintNameGenerator.CreateNotificationHintName(firstType);
-        string second = HintNameGenerator.CreateNotificationHintName(secondType);
+        string first = HintNameGenerator
+            .CreateNotificationHintName(firstType);
+
+        string second = HintNameGenerator
+            .CreateNotificationHintName(secondType);
 
         // Assert
         bool result = string.Equals(
@@ -367,10 +416,12 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenTypeIsAlsoRequest_ReturnsDifferentHintName()
     {
         // Arrange
-        const string type = "global::Application.ProductEvent";
+        const string type =
+            "global::Application.ProductEvent";
 
         // Act
-        string requestHint = HintNameGenerator.CreateRequestHintName(type);
+        string requestHint = HintNameGenerator
+            .CreateRequestHintName(type);
 
         string notificationHint =
             HintNameGenerator.CreateNotificationHintName(type);
@@ -388,10 +439,12 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenCalled_ReturnsNotificationPrefix()
     {
         // Arrange
-        const string notificationType = "global::Application.ProductCreatedEvent";
+        const string notificationType =
+            "global::Application.ProductCreatedEvent";
 
         // Act
-        string result = HintNameGenerator.CreateNotificationHintName(notificationType);
+        string result = HintNameGenerator
+            .CreateNotificationHintName(notificationType);
 
         // Assert
         _ = result.Should().StartWith("Mediator.Notification.");
@@ -401,10 +454,12 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenCalled_ReturnsGeneratedFileExtension()
     {
         // Arrange
-        const string notificationType = "global::Application.ProductCreatedEvent";
+        const string notificationType =
+            "global::Application.ProductCreatedEvent";
 
         // Act
-        string result = HintNameGenerator.CreateNotificationHintName(notificationType);
+        string result = HintNameGenerator
+            .CreateNotificationHintName(notificationType);
 
         // Assert
         _ = result.Should().EndWith(".g.cs");
@@ -414,10 +469,12 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenTypeContainsSpecialCharacters_ReturnsSupportedCharactersOnly()
     {
         // Arrange
-        const string notificationType = "global::Application.Ürün_CreatedEvent";
+        const string notificationType =
+            "global::Application.Ürün_CreatedEvent";
 
         // Act
-        string result = HintNameGenerator.CreateNotificationHintName(notificationType);
+        string result = HintNameGenerator
+            .CreateNotificationHintName(notificationType);
 
         // Assert
         _ = result.Should().MatchRegex("^[a-zA-Z0-9._]+$");
@@ -427,12 +484,18 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenTypeContainsEncodingLikeCharacters_ReturnsDistinctHintNames()
     {
         // Arrange
-        const string firstType = "global::Application.Product_Event";
-        const string secondType = "global::Application.Product_005F_Event";
+        const string firstType =
+            "global::Application.Product_Event";
+
+        const string secondType =
+            "global::Application.Product_005F_Event";
 
         // Act
-        string first = HintNameGenerator.CreateNotificationHintName(firstType);
-        string second = HintNameGenerator.CreateNotificationHintName(secondType);
+        string first = HintNameGenerator
+            .CreateNotificationHintName(firstType);
+
+        string second = HintNameGenerator
+            .CreateNotificationHintName(secondType);
 
         // Assert
         _ = first.Should().NotBe(second);
@@ -442,10 +505,12 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenTypeMatchesRequest_UsesSameCanonicalHash()
     {
         // Arrange
-        const string type = "global::Application.ProductEvent";
+        const string type =
+            "global::Application.ProductEvent";
 
         // Act
-        string requestHint = HintNameGenerator.CreateRequestHintName(type);
+        string requestHint = HintNameGenerator
+            .CreateRequestHintName(type);
 
         string notificationHint =
             HintNameGenerator.CreateNotificationHintName(type);
@@ -463,11 +528,15 @@ public sealed class HintNameGeneratorTests
     public void CreateNotificationHintName_WhenRequestContainsNotificationNamespace_ReturnsDistinctHintNames()
     {
         // Arrange
-        const string requestType = "global::Notification.Application.ProductEvent";
-        const string notificationType = "global::Application.ProductEvent";
+        const string requestType =
+            "global::Notification.Application.ProductEvent";
+
+        const string notificationType =
+            "global::Application.ProductEvent";
 
         // Act
-        string requestHint = HintNameGenerator.CreateRequestHintName(requestType);
+        string requestHint = HintNameGenerator
+            .CreateRequestHintName(requestType);
 
         string notificationHint =
             HintNameGenerator.CreateNotificationHintName(notificationType);
@@ -485,14 +554,18 @@ public sealed class HintNameGeneratorTests
     public void CreateRequestHintName_WhenNotificationSupportIsAdded_UsesRequestPrefix()
     {
         // Arrange
-        const string requestType = "global::Application.ProductQuery";
+        const string requestType =
+            "global::Application.ProductQuery";
 
         // Act
-        string result = HintNameGenerator.CreateRequestHintName(requestType);
+        string result = HintNameGenerator
+            .CreateRequestHintName(requestType);
 
         // Assert
         _ = result.Should().StartWith("Mediator.Request.ProductQuery.");
+
         _ = result.Should().NotStartWith("Mediator.Notification.");
+
         _ = result.Should().EndWith(".g.cs");
     }
 
@@ -505,8 +578,11 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         string simpleName = new('A', 100);
+
         string type = $"global::Application.{simpleName}";
+
         string prefix = isNotification ? "Mediator.Notification" : "Mediator.Request";
+
         string expectedPrefix = $"{prefix}.{simpleName[..48]}";
 
         // Act
@@ -516,6 +592,7 @@ public sealed class HintNameGeneratorTests
 
         // Assert
         _ = result.Length.Should().Be(expectedLength);
+
         _ = result.Should().MatchRegex(
             $"^{System.Text.RegularExpressions.Regex.Escape(expectedPrefix)}\\.[a-f0-9]{{64}}\\.g\\.cs$");
     }
@@ -529,7 +606,9 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         string simpleName = new('A', asciiLength);
+
         string type = $"global::Application.{simpleName}_Tail";
+
         string expectedName = includesEncodedCharacter ? $"{simpleName}_005F_" : simpleName;
 
         // Act
@@ -547,7 +626,9 @@ public sealed class HintNameGeneratorTests
     {
         // Arrange
         string sharedName = new('A', 48);
+
         string firstType = $"global::Application.{sharedName}First";
+
         string secondType = $"global::Application.{sharedName}Second";
 
         // Act
@@ -560,6 +641,9 @@ public sealed class HintNameGeneratorTests
             : HintNameGenerator.CreateRequestHintName(secondType);
 
         // Assert
-        _ = string.Equals(first, second, StringComparison.OrdinalIgnoreCase).Should().BeFalse();
+        _ = string.Equals(
+            first,
+            second,
+            StringComparison.OrdinalIgnoreCase).Should().BeFalse();
     }
 }

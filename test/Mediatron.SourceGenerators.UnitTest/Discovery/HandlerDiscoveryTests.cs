@@ -5,6 +5,7 @@ using FluentAssertions;
 
 using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
+using Mediatron.SourceGenerators.UnitTest.Helpers;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;

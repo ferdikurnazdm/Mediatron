@@ -1,18 +1,9 @@
-﻿
-using System.Collections.Immutable;
-
-using FluentAssertions;
-
-using Mediatron.SourceGenerators.Discovery;
+﻿using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
-public sealed class BehaviorDiscoveryTests
+public sealed partial class BehaviorDiscoveryTests
 {
     [Fact]
     public void Discover_WithClosedVoidBehavior_ReturnsDescriptor()
@@ -55,6 +46,7 @@ public sealed class BehaviorDiscoveryTests
             "global::Application.ProductCreateBehavior");
 
         _ = descriptor.IsOpenGeneric.Should().BeFalse();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -99,6 +91,7 @@ public sealed class BehaviorDiscoveryTests
             "global::Application.ProductCreateBehavior");
 
         _ = descriptor.IsOpenGeneric.Should().BeFalse();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -142,6 +135,7 @@ public sealed class BehaviorDiscoveryTests
             "global::Application.LoggingBehavior<>");
 
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -185,6 +179,7 @@ public sealed class BehaviorDiscoveryTests
             "global::Application.LoggingBehavior<,>");
 
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -283,6 +278,7 @@ public sealed class BehaviorDiscoveryTests
         BehaviorDiscoveryResult result = results.Should().ContainSingle().Which;
 
         _ = result.Behaviors.Should().ContainSingle();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -326,6 +322,7 @@ public sealed class BehaviorDiscoveryTests
             "global::Application.BehaviorContainer.LoggingBehavior<>");
 
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -361,6 +358,7 @@ public sealed class BehaviorDiscoveryTests
         BehaviorDiscoveryResult result = results.Should().ContainSingle().Which;
 
         _ = result.Behaviors.Should().ContainSingle();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -405,6 +403,7 @@ public sealed class BehaviorDiscoveryTests
             "global::Application.LoggingBehavior<>");
 
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -445,6 +444,7 @@ public sealed class BehaviorDiscoveryTests
         BehaviorDiscoveryResult result = results.Should().ContainSingle().Which;
 
         _ = result.Behaviors.Should().ContainSingle();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -484,6 +484,7 @@ public sealed class BehaviorDiscoveryTests
         BehaviorDescriptor descriptor = result.Behaviors.Should().ContainSingle().Which;
 
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
+
         _ = result.Diagnostics.Should().BeEmpty();
     }
 
@@ -616,7 +617,9 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED011");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
     }
 
@@ -659,6 +662,7 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED011");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
@@ -702,6 +706,7 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED011");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
@@ -739,7 +744,9 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+
         _ = diagnostic.Location.IsInSource.Should().BeTrue();
     }
 
@@ -777,6 +784,7 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
@@ -814,6 +822,7 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
@@ -852,6 +861,7 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
@@ -892,6 +902,7 @@ public sealed class BehaviorDiscoveryTests
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
@@ -938,61 +949,13 @@ public sealed class BehaviorDiscoveryTests
         BehaviorDescriptor descriptor = result.Behaviors.Should().ContainSingle().Which;
 
         _ = descriptor.ServiceType.Should().Be("global::Mediatron.IPipelineBehavior<>");
+
         _ = descriptor.IsOpenGeneric.Should().BeTrue();
 
         Diagnostic diagnostic = result.Diagnostics.Should().ContainSingle().Which;
 
         _ = diagnostic.Id.Should().Be("MED012");
+
         _ = diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
-    }
-
-
-
-
-
-
-
-
-    private static ImmutableArray<BehaviorDiscoveryResult> Discover(string source)
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-
-        CSharpCompilation compilation =
-            DiscoveryCompilationFactory.Create(source, "Behavior.cs");
-
-        ImmutableArray<Diagnostic> compilationErrors = compilation
-            .GetDiagnostics(cancellationToken)
-            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToImmutableArray();
-
-        _ = compilationErrors.Should().BeEmpty();
-
-        BehaviorDiscoveryTestGenerator generator = new();
-
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            generator.AsSourceGenerator());
-
-        _ = driver.RunGenerators(compilation, cancellationToken);
-
-        return generator.Results;
-    }
-
-    private sealed class BehaviorDiscoveryTestGenerator : IIncrementalGenerator
-    {
-        public ImmutableArray<BehaviorDiscoveryResult> Results { get; private set; } = [];
-
-        public void Initialize(IncrementalGeneratorInitializationContext context)
-        {
-            IncrementalValuesProvider<BehaviorDiscoveryResult> behaviors = context.SyntaxProvider
-                .CreateSyntaxProvider(
-                    static (node, _) => node is TypeDeclarationSyntax,
-                    BehaviorDiscovery.Discover)
-                .Where(static result => result != null)
-                .Select(static (result, _) => result!);
-
-            context.RegisterSourceOutput(
-                behaviors.Collect(),
-                (_, results) => Results = results);
-        }
     }
 }

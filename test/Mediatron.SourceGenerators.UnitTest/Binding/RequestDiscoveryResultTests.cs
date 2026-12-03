@@ -1,29 +1,27 @@
-﻿using FluentAssertions;
-
-using Mediatron.SourceGenerators.Diagnostics;
-using Mediatron.SourceGenerators.Discovery;
+﻿using Mediatron.SourceGenerators.Discovery;
 using Mediatron.SourceGenerators.Models;
-
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Mediatron.SourceGenerators.UnitTest.Binding;
 
-public sealed class RequestDiscoveryResultTests
+public sealed partial class RequestDiscoveryResultTests
 {
     [Fact]
     public void Success_WhenCalled_InitializesRequestAndLocation()
     {
         // Arrange
         RequestDescriptor request = CreateRequest();
+
         Location location = CreateLocation();
 
         // Act
-        RequestDiscoveryResult result = RequestDiscoveryResult.Success(request, location);
+        RequestDiscoveryResult result = RequestDiscoveryResult
+            .Success(request, location);
 
         // Assert
         _ = result.Request.Should().BeSameAs(request);
+
         _ = result.Location.Should().BeSameAs(location);
+
         _ = result.Diagnostic.Should().BeNull();
     }
 
@@ -32,14 +30,18 @@ public sealed class RequestDiscoveryResultTests
     {
         // Arrange
         Location location = CreateLocation();
+
         Diagnostic diagnostic = CreateDiagnostic(location);
 
         // Act
-        RequestDiscoveryResult result = RequestDiscoveryResult.Failure(diagnostic);
+        RequestDiscoveryResult result = RequestDiscoveryResult
+            .Failure(diagnostic);
 
         // Assert
         _ = result.Request.Should().BeNull();
+
         _ = result.Diagnostic.Should().BeSameAs(diagnostic);
+
         _ = result.Location.Should().BeSameAs(location);
     }
 
@@ -148,11 +150,17 @@ public sealed class RequestDiscoveryResultTests
         // Arrange
         Location location = CreateLocation();
 
-        Diagnostic firstDiagnostic = CreateDiagnostic(location, "FirstRequest");
-        Diagnostic secondDiagnostic = CreateDiagnostic(location, "SecondRequest");
+        Diagnostic firstDiagnostic =
+            CreateDiagnostic(location, "FirstRequest");
 
-        RequestDiscoveryResult first = RequestDiscoveryResult.Failure(firstDiagnostic);
-        RequestDiscoveryResult second = RequestDiscoveryResult.Failure(secondDiagnostic);
+        Diagnostic secondDiagnostic =
+            CreateDiagnostic(location, "SecondRequest");
+
+        RequestDiscoveryResult first =
+            RequestDiscoveryResult.Failure(firstDiagnostic);
+
+        RequestDiscoveryResult second =
+            RequestDiscoveryResult.Failure(secondDiagnostic);
 
         // Act
         bool result = first.Equals(second);
@@ -278,6 +286,7 @@ public sealed class RequestDiscoveryResultTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -296,6 +305,7 @@ public sealed class RequestDiscoveryResultTests
 
         // Act
         int firstHashCode = first.GetHashCode();
+
         int secondHashCode = second.GetHashCode();
 
         // Assert
@@ -312,47 +322,12 @@ public sealed class RequestDiscoveryResultTests
 
         // Act
         int firstHashCode = discoveryResult.GetHashCode();
+
         int secondHashCode = discoveryResult.GetHashCode();
 
         // Assert
         _ = firstHashCode.Should().Be(secondHashCode);
     }
 
-    private static RequestDescriptor CreateRequest(
-        string requestType = "Request")
-    {
-        return new RequestDescriptor(
-            requestType,
-            "Response",
-            "Identity");
-    }
 
-    private static Diagnostic CreateDiagnostic(
-        Location location,
-        string requestType = "Request")
-    {
-        return Diagnostic.Create(
-            DiagnosticDescriptors.NonPublicRequest,
-            location,
-            requestType);
-    }
-
-    private static Location CreateLocation(
-        string filePath = "Request.cs",
-        int startLine = 0)
-    {
-        TextSpan textSpan = new(startLine * 20, 7);
-
-        LinePosition startPosition = new(startLine, 0);
-        LinePosition endPosition = new(startLine, 7);
-
-        LinePositionSpan linePositionSpan = new(
-            startPosition,
-            endPosition);
-
-        return Location.Create(
-            filePath,
-            textSpan,
-            linePositionSpan);
-    }
 }

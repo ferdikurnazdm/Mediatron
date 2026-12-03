@@ -14,7 +14,7 @@ public class DeleteProductCommandHandler
     {
         Console.WriteLine($"[Handler] Ürün veritabanından siliniyor: ID = {request.ProductId}");
 
-        await _productService.DeleteByIdAsync(request.ProductId);
+        await _productService.DeleteByIdAsync(request.ProductId, cancellationToken);
 
         await Task.Delay(Timeout.Infinite, cancellationToken);
 

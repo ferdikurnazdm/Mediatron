@@ -10,6 +10,11 @@ namespace Mediatron.SourceGenerators.UnitTest.Emitters;
 
 public sealed class DependencyInjectionEmitterTests
 {
+    private static readonly string[] _globalApplicationHandlerSeparator = new[] { "global::Application.Handler>" };
+
+    private static readonly string[] _globalApplicationSharedHandlerSeparator = new[] { "global::Application.SharedHandler>" };
+
+
     [Fact]
     public void Emit_WhenCalled_RegistersScopedMediator()
     {
@@ -45,13 +50,16 @@ public sealed class DependencyInjectionEmitterTests
     {
         // Arrange
         RequestHandlerBinderPair first = CreatePair("Query", "Handler");
+
         RequestHandlerBinderPair second = CreatePair("Query", "Handler");
 
         // Act
         string source = DependencyInjectionEmitter.Emit(new[] { first, second });
 
         // Assert
-        _ = source.Split(new[] { "global::Application.Handler>" }, StringSplitOptions.None)
+        _ = source.Split(
+                _globalApplicationHandlerSeparator,
+                StringSplitOptions.None)
             .Should().HaveCount(2);
     }
 
@@ -83,7 +91,7 @@ public sealed class DependencyInjectionEmitterTests
         // Assert
         _ = source.Should().Contain(first.Handler.ServiceType);
         _ = source.Should().Contain(second.Handler.ServiceType);
-        _ = source.Split(new[] { "global::Application.SharedHandler>" }, StringSplitOptions.None)
+        _ = source.Split(_globalApplicationSharedHandlerSeparator, StringSplitOptions.None)
             .Should().HaveCount(3);
     }
 

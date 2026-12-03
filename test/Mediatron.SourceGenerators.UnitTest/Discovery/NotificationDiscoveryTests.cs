@@ -13,6 +13,17 @@ namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
 public sealed class NotificationDiscoveryTests
 {
+    private static readonly string[] ExpectedNotificationTypes =
+        [
+            "global::Application.ProductCreatedEvent",
+            "global::Application.ProductUpdatedEvent",
+            "global::Application.ProductDeletedEvent"
+        ];
+
+
+
+
+
     [Fact]
     public void IsCandidate_WhenNodeIsClassDeclaration_ReturnsTrue()
     {
@@ -493,12 +504,7 @@ public sealed class NotificationDiscoveryTests
             result => result.Notification != null && result.Diagnostic == null);
 
         _ = results.Select(result => result.Notification!.NotificationType)
-            .Should().BeEquivalentTo(new[]
-            {
-                "global::Application.ProductCreatedEvent",
-                "global::Application.ProductUpdatedEvent",
-                "global::Application.ProductDeletedEvent"
-            });
+            .Should().BeEquivalentTo(ExpectedNotificationTypes);
     }
 
     [Fact]

@@ -13,6 +13,18 @@ namespace Mediatron.SourceGenerators.UnitTest.Discovery;
 
 public sealed class NotificationHandlerDiscoveryTests
 {
+    private static readonly string[] _expectedServiceTypes = new[]
+    {
+        "global::Mediatron.INotificationHandler<global::Application.ProductCreatedEvent>",
+        "global::Mediatron.INotificationHandler<global::Application.ProductDeletedEvent>"
+    };
+
+    private static readonly string[] _expectedImplementationType = new[]
+    {
+        "global::Application.FirstHandler",
+        "global::Application.SecondHandler"
+    };
+
     [Fact]
     public void IsCandidate_WhenNodeIsClassDeclaration_ReturnsTrue()
     {
@@ -453,11 +465,7 @@ public sealed class NotificationHandlerDiscoveryTests
             handler => handler.ImplementationType == "global::Application.ProductHandler");
 
         _ = handlers.Select(handler => handler.ServiceType)
-            .Should().BeEquivalentTo(new[]
-            {
-                "global::Mediatron.INotificationHandler<global::Application.ProductCreatedEvent>",
-                "global::Mediatron.INotificationHandler<global::Application.ProductDeletedEvent>"
-            });
+            .Should().BeEquivalentTo(_expectedServiceTypes);
 
         _ = handlers.Select(handler => handler.ServiceIdentity)
             .Should().OnlyHaveUniqueItems();
@@ -504,11 +512,7 @@ public sealed class NotificationHandlerDiscoveryTests
         _ = handlers.Should().HaveCount(2);
 
         _ = handlers.Select(handler => handler.ImplementationType)
-            .Should().BeEquivalentTo(new[]
-            {
-                "global::Application.FirstHandler",
-                "global::Application.SecondHandler"
-            });
+            .Should().BeEquivalentTo(_expectedImplementationType);
 
         _ = handlers.Select(handler => handler.ServiceIdentity)
             .Distinct()

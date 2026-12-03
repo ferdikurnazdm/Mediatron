@@ -1,16 +1,23 @@
-using System;
+using Mediatron.Sample.Application.Services;
 
 namespace Mediatron.Sample.Application.Features.Products;
 
-public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand>
+public class DeleteProductCommandHandler
+    : IRequestHandler<DeleteProductCommand>
 {
+    private readonly IProductService _productService;
+
+    public DeleteProductCommandHandler(IProductService productService)
+        => _productService = productService;
+
     public async Task Handle(DeleteProductCommand request, CancellationToken cancellationToken)
     {
         Console.WriteLine($"[Handler] Ürün veritabanından siliniyor: ID = {request.ProductId}");
-        
-        // Veritabanından silme simülasyonu
-        await Task.Delay(100, cancellationToken);
-        
+
+        await _productService.DeleteByIdAsync(request.ProductId);
+
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+
         Console.WriteLine($"[Handler] Ürün başarıyla silindi.");
     }
 }

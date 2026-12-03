@@ -1,87 +1,68 @@
 ﻿using Mediatron;
-using Mediatron.Sample.Scenarios;
+using Mediatron.Sample.Application.Entities;
+using Mediatron.Sample.Application.Features.Products;
+using Mediatron.Sample.Application.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 ServiceCollection services = [];
 
-services.AddLogging(builder => builder.AddConsole());
+_ = services.AddLogging(builder => builder.AddConsole());
 
-services.AddMediatron();
+_ = services.AddMediatron();
 
-ServiceProvider serviceProvider = services.BuildServiceProvider();
+_ = services.AddScoped<IProductService, ProductService>();
 
-IMediator mediator = serviceProvider.GetRequiredService<IMediator>();
+using ServiceProvider serviceProvider = services.BuildServiceProvider(
+    new ServiceProviderOptions
+    {
+        ValidateScopes = true,
+        ValidateOnBuild = true
+    });
 
+using IServiceScope scope = serviceProvider.CreateScope();
 
+IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
+Console.WriteLine("##### Sample Started #####");
 
+// Create product
+CreateProductCommand createProductCommand = new("Laptop", 1000);
 
+Guid createdProductId = await mediator.SendAsync(createProductCommand);
 
+// Get product
+GetProductQuery getProductQuery = new(createdProductId);
 
+Product? product = await mediator.SendAsync(getProductQuery);
 
+if (product is null)
+{
+    throw new InvalidOperationException("The created product could not be found.");
+}
 
+// Update product
+UpdateProductCommand updateProductCommand = new(product);
 
+await mediator.SendAsync(updateProductCommand);
 
-
-
-
-
-
-
-
-Console.WriteLine("##### Sample Started #####\n");
-
+// Delete product with cancellation
+DeleteProductCommand deleteProductCommand = new(product.Id);
 
 using CancellationTokenSource cancellationTokenSource = new();
 
+cancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(2));
+
 CancellationToken cancellationToken = cancellationTokenSource.Token;
 
-CreateProductScenario createProductScenario = new(mediator);
+try
+{
+    await mediator.SendAsync(deleteProductCommand, cancellationToken);
+}
+catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+{
+    Console.WriteLine("[Cancellation] DeleteProductCommand was canceled.");
+}
 
-UpdateProductScenario updateProductScenario = new(mediator);
-
-DeleteProductScenario deleteProductScenario = new(mediator);
-
-GetProductQueryScenario getProductQueryScenario = new(mediator);
-
-CancellationTestCommandScenario cancellationTestCommandScenario = new(mediator);
-
-CancellationTestQueryScenario cancellationTestQueryScenario = new(mediator);
-
-SequentialExecutionScenario sequentialExecutionScenario = new(mediator);
-
-CancellationTokenPropagationScenario cancellationTokenPropagationScenario = new(mediator);
-
-ExceptionPropagationScenario exceptionPropagationScenario = new(mediator);
-
-
-
-await createProductScenario.ScenarioWithoutCancellationToken();
-
-await createProductScenario.ScenarioWithCancellationToken(cancellationToken);
-
-await updateProductScenario.ScenarioWithoutCancellationToken(1);
-
-await updateProductScenario.ScenarioWithCancellationToken(1, cancellationToken);
-
-await deleteProductScenario.ScenarioWithoutCancellationToken(1);
-
-await deleteProductScenario.ScenarioWithCancellationToken(1, cancellationToken);
-
-await getProductQueryScenario.ExecuteAsync();
-
-await cancellationTestCommandScenario.ExecuteAsync();
-
-await cancellationTestQueryScenario.ExecuteAsync();
-
-await sequentialExecutionScenario.ExecuteAsync();
-
-await cancellationTokenPropagationScenario.ExecuteAsync();
-
-await exceptionPropagationScenario.ExecuteAsync();
-
-
-Console.WriteLine("##### Sample Complated #####\n");
-
+Console.WriteLine("##### Sample Completed #####");

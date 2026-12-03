@@ -8,10 +8,10 @@ public sealed class DeleteProductCommandValidationBehavior
         RequestHandlerDelegate next,
         CancellationToken cancellationToken)
     {
-        if (request.ProductId <= 0)
+        if (request.ProductId == Guid.Empty)
         {
             throw new ArgumentException(
-                "Product Id must be greater than zero.",
+                "Product Id is empty",
                 nameof(request));
         }
 

@@ -1,10 +1,33 @@
-﻿namespace Mediatron.Sample.Application.Features.Products;
+﻿using Mediatron.Sample.Application.Entities;
+using Mediatron.Sample.Application.Services;
+
+namespace Mediatron.Sample.Application.Features.Products;
 
 public sealed class UpdateProductCommandHandler
-    : IRequestHandler<UpdateProductCommand, UpdateProductCommandResponse>
+    : IRequestHandler<UpdateProductCommand>
 {
-    public Task<UpdateProductCommandResponse> Handle(
+    private readonly IProductService _productService;
+
+    public UpdateProductCommandHandler(IProductService productService)
+        => _productService = productService;
+
+    public async Task Handle(
         UpdateProductCommand request,
         CancellationToken cancellationToken)
-            => Task.FromResult(new UpdateProductCommandResponse { Id = 1 });
+    {
+        Product? oldProduct = await _productService.GetByIdAsync(
+            request.Product.Id,
+            cancellationToken);
+
+        if (oldProduct is null)
+        {
+            throw new Exception("Product is null.");
+        }
+
+        oldProduct.Name = request.Product.Name;
+
+        oldProduct.Price = request.Product.Price;
+
+        await _productService.UpdateAsync(oldProduct, cancellationToken);
+    }
 }

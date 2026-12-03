@@ -1,9 +1,5 @@
-﻿namespace Mediatron.Sample.Application.Features.Products;
+﻿using Mediatron.Sample.Application.Entities;
 
-public sealed record class UpdateProductCommand(int id)
-    : IRequest<UpdateProductCommandResponse>;
+namespace Mediatron.Sample.Application.Features.Products;
 
-public sealed class UpdateProductCommandResponse
-{
-    public int Id { get; set; }
-}
+public sealed record class UpdateProductCommand(Product Product) : IRequest;
